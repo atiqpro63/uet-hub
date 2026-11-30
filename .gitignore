@@ -1,5 +1,6 @@
-.streamlit/
+.streamlit/secrets.toml
 *.db
+archive/
 __pycache__/
 
 # Next.js

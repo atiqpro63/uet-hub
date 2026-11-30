@@ -1,39 +1,27 @@
+# Installed packages used by the app.
 import streamlit as st
 import psycopg2
-from psycopg2 import pool
-import pandas as pd
+
+# Python's built-in modules for passwords, dates, links, and CSV files.
 import hashlib
 import hmac
-import random
-import re
 import secrets
 import base64
-from datetime import datetime, timedelta
+import csv
+import io
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+from urllib.parse import urlparse
 
 # ==============================================================================
 # 1. PAGE SETUP & GLOBAL STYLING
 # ==============================================================================
 st.set_page_config(
-    page_title="UET Hub | Academic Operations Portal",
-    page_icon="🎓",
+    page_title="UET Hub | Class Portal",
+    page_icon="🟢",
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-# Custom Styling
-st.markdown("""
-    <style>
-    .main {
-        background-color: #0e1117;
-    }
-    .metric-card {
-        background-color: #1a1c24;
-        border-radius: 10px;
-        padding: 15px;
-        border: 1px solid #2e3440;
-    }
-    </style>
-""", unsafe_allow_html=True)
 
 # Official Semester Subject Offerings
 SEMESTER_SUBJECTS = [
@@ -47,17 +35,18 @@ SEMESTER_SUBJECTS = [
     "Calculus I",
     "Basic Mathematics"
 ]
+PAKISTAN_TIME = ZoneInfo("Asia/Karachi")
 
 # ==============================================================================
 # 2. DATABASE CONFIGURATION & CONNECTION POOL
 # ==============================================================================
 @st.cache_resource
 def init_db_pool():
-    """Initializes and caches a thread-safe PostgreSQL connection pool."""
+    """Create a small thread-safe pool for the server-side Supabase database connection."""
     db_config = st.secrets["postgres"]
-    return psycopg2.pool.SimpleConnectionPool(
+    return psycopg2.pool.ThreadedConnectionPool(
         minconn=1,
-        maxconn=10,
+        maxconn=3,
         host=db_config["host"],
         port=db_config["port"],
         dbname=db_config["dbname"],
@@ -69,7 +58,8 @@ def init_db_pool():
 try:
     pg_pool = init_db_pool()
 except Exception as e:
-    st.error(f"Critical Database Connection Failure: {e}")
+    # Do not show connection strings or infrastructure details in the browser.
+    st.error("UET Hub could not connect to its class database. Check the private Streamlit secrets file and try again.")
     st.stop()
 
 def execute_query(query, params=(), commit=False):
@@ -91,6 +81,12 @@ def execute_query(query, params=(), commit=False):
     finally:
         pg_pool.putconn(conn)
     return result
+
+
+def show_table(records, column_names):
+    """Turn database rows into a labeled table for Streamlit."""
+    rows = [dict(zip(column_names, record)) for record in records]
+    st.dataframe(rows, use_container_width=True, hide_index=True)
 
 def hash_pass(password: str) -> str:
     """Hash a password with PBKDF2-SHA256 and a unique random salt."""
@@ -133,6 +129,35 @@ if "authenticated" not in st.session_state:
     st.session_state["reg_no"] = None
     st.session_state["full_name"] = None
     st.session_state["role"] = None
+    st.session_state["last_active"] = datetime.now().timestamp()
+if "login_attempts" not in st.session_state:
+    st.session_state["login_attempts"] = 0
+if "login_locked_until" not in st.session_state:
+    st.session_state["login_locked_until"] = 0
+
+if st.session_state.get("authenticated"):
+    last_active = st.session_state.get("last_active", 0)
+    if datetime.now().timestamp() - last_active > 60 * 60:
+        st.session_state["authenticated"] = False
+        st.session_state["user_id"] = None
+        st.session_state["reg_no"] = None
+        st.session_state["full_name"] = None
+        st.session_state["role"] = None
+        st.warning("You were signed out after one hour without activity. Please sign in again.")
+    else:
+        st.session_state["last_active"] = datetime.now().timestamp()
+
+# Discard incomplete browser state instead of allowing a stale/invalid session
+# to reach the authenticated pages without its required identity fields.
+if st.session_state.get("authenticated") and not all(
+    st.session_state.get(key) for key in ("user_id", "reg_no", "full_name", "role")
+):
+    st.session_state["authenticated"] = False
+    st.session_state["user_id"] = None
+    st.session_state["reg_no"] = None
+    st.session_state["full_name"] = None
+    st.session_state["role"] = None
+    st.session_state["last_active"] = datetime.now().timestamp()
 
 def logout():
     st.session_state["authenticated"] = False
@@ -140,30 +165,37 @@ def logout():
     st.session_state["reg_no"] = None
     st.session_state["full_name"] = None
     st.session_state["role"] = None
+    st.session_state["last_active"] = datetime.now().timestamp()
     st.rerun()
 
 # ==============================================================================
 # 4. LOGIN & REGISTRATION GATEWAY
 # ==============================================================================
 if not st.session_state["authenticated"]:
-    st.title("🎓 UET Hub — Student & Academic Portal")
-    st.markdown("Centralized Academic Management Platform for Class Operations.")
+    st.markdown("### 🟢 UET HUB · CLASS PILOT")
+    st.title("Your class, in sync.")
+    st.markdown("A simple class space for the timetable, attendance, updates, assignments, quizzes, and study materials. Official course registration remains in the university LMS.")
+    st.info("Use a password made only for UET Hub. Your LMS password is not used here.")
 
     auth_tab1, auth_tab2 = st.tabs(["🔑 Login", "📝 Create Account"])
 
     with auth_tab1:
         st.subheader("Sign In to Your Account")
         with st.form("login_form"):
-            login_reg = st.text_input("Registration Number (e.g. 2026-DS-001)").strip().upper()
+            login_reg = st.text_input("Registration Number (e.g. 2026-DS-308)").strip().upper()
             login_pwd = st.text_input("Password", type="password")
             submit_login = st.form_submit_button("Sign In")
 
             if submit_login:
                 if not login_reg or not login_pwd:
                     st.error("Please fill in both Registration Number and Password.")
+                elif datetime.now().timestamp() < st.session_state["login_locked_until"]:
+                    st.error("Too many sign-in attempts. Wait 10 minutes before trying again.")
                 else:
                     user_record = execute_query(
-                        "SELECT id, reg_no, full_name, role, password FROM users WHERE reg_no = ?",
+                        "SELECT u.id, u.reg_no, r.full_name, r.legacy_role, u.password "
+                        "FROM users AS u JOIN department_roster AS r ON r.registration_no = u.reg_no "
+                        "WHERE u.reg_no = ?",
                         (login_reg,)
                     )
                     password_valid = False
@@ -180,44 +212,72 @@ if not st.session_state["authenticated"]:
                                 (hash_pass(login_pwd), user_record[0][0]),
                                 commit=True
                             )
+                        if user_record[0][3] not in ("Student", "CR", "GR"):
+                            st.error("This class account is not available. Contact your class administrator.")
+                            st.stop()
+                        execute_query(
+                            "UPDATE users SET role = ?, full_name = ? WHERE id = ?",
+                            (user_record[0][3], user_record[0][2], user_record[0][0]),
+                            commit=True
+                        )
                         st.session_state["authenticated"] = True
                         st.session_state["user_id"] = user_record[0][0]
                         st.session_state["reg_no"] = user_record[0][1]
                         st.session_state["full_name"] = user_record[0][2]
                         st.session_state["role"] = user_record[0][3]
+                        st.session_state["last_active"] = datetime.now().timestamp()
+                        st.session_state["login_attempts"] = 0
+                        st.session_state["login_locked_until"] = 0
                         st.success(f"Welcome back, {user_record[0][2]}!")
                         st.rerun()
                     else:
-                        st.error("Invalid registration number or password.")
+                        st.session_state["login_attempts"] += 1
+                        if st.session_state["login_attempts"] >= 8:
+                            st.session_state["login_attempts"] = 0
+                            st.session_state["login_locked_until"] = datetime.now().timestamp() + 600
+                            st.error("Too many sign-in attempts. Wait 10 minutes before trying again.")
+                        else:
+                            st.error("Invalid registration number or password.")
 
     with auth_tab2:
         st.subheader("Register New Account")
         with st.form("signup_form"):
-            new_reg = st.text_input("Registration Number (Format: 2026-DS-001)").strip().upper()
+            new_reg = st.text_input("Registration Number (as shown on your class roster)", max_chars=20).strip().upper()
             new_name = st.text_input("Full Name").strip()
-            st.caption("Representative accounts are assigned by the department administrator.")
-            new_pwd = st.text_input("Password", type="password")
-            new_pwd_confirm = st.text_input("Confirm Password", type="password")
+            st.caption("Your name and representative role must match the class roster already saved in Supabase.")
+            new_pwd = st.text_input("New UET Hub password (12 characters minimum)", type="password", max_chars=128)
+            new_pwd_confirm = st.text_input("Confirm UET Hub password", type="password", max_chars=128)
             submit_signup = st.form_submit_button("Complete Registration")
 
             if submit_signup:
-                # Strictly requires 3 digits after 2026-DS-
-                reg_pattern = r"^2026-DS-\d{3}$"
-
                 if not new_reg or not new_name or not new_pwd:
                     st.error("All fields are mandatory.")
-                elif not re.match(reg_pattern, new_reg):
-                    st.error("Invalid Roll Number format! Must strictly have 3 digits: e.g., 2026-DS-001, 2026-DS-045.")
+                elif len(new_name) > 120:
+                    st.error("The name is too long. Check it against the class roster.")
+                elif len(new_pwd) < 12:
+                    st.error("Choose a UET Hub password with at least 12 characters.")
                 elif new_pwd != new_pwd_confirm:
                     st.error("Passwords do not match.")
                 else:
                     try:
+                        roster_match = execute_query(
+                            "SELECT registration_no, full_name, legacy_role FROM department_roster WHERE registration_no = ?",
+                            (new_reg,)
+                        )
+                        if not roster_match or roster_match[0][1].strip().casefold() != new_name.casefold():
+                            st.error("We could not match both details to the saved class roster. Check the spelling or contact your CR/GR.")
+                            st.stop()
+
+                        assigned_role = roster_match[0][2]
+                        if assigned_role not in ("Student", "CR", "GR"):
+                            st.error("The saved roster has an unsupported class role. Ask the class administrator to correct it.")
+                            st.stop()
                         execute_query(
-                            "INSERT INTO users (reg_no, full_name, password, role) VALUES (?, ?, ?, 'Student')",
-                            (new_reg, new_name, hash_pass(new_pwd)),
+                            "INSERT INTO users (reg_no, full_name, password, role) VALUES (?, ?, ?, ?)",
+                            (new_reg, roster_match[0][1], hash_pass(new_pwd), assigned_role),
                             commit=True
                         )
-                        st.success("Account created successfully! Please switch to the Login tab.")
+                        st.success(f"Your class account is ready as {assigned_role}. Sign in with your registration number and UET Hub password.")
                     except psycopg2.IntegrityError:
                         st.error("An account with this registration number already exists.")
 
@@ -228,6 +288,7 @@ if not st.session_state["authenticated"]:
 # ==============================================================================
 st.sidebar.markdown(f"### 👤 {st.session_state['full_name']}")
 st.sidebar.caption(f"**Reg No:** {st.session_state['reg_no']} | **Role:** {st.session_state['role']}")
+st.sidebar.caption("UET Hub class pilot · course registration stays in the LMS")
 
 if st.sidebar.button("🚪 Logout"):
     logout()
@@ -235,11 +296,48 @@ if st.sidebar.button("🚪 Logout"):
 is_cr_gr = st.session_state["role"] in ["CR", "GR"]
 
 # Navigation Tabs
-nav_tabs = ["📅 Timetable", "📌 Events & Quizzes", "📍 Mark Attendance", "📊 Attendance Summary", "📚 Study Materials", "🧮 GPA Calculator"]
+nav_tabs = ["🏠 Class Overview", "📅 Timetable", "📌 Events & Quizzes", "📍 Mark Attendance", "📊 Attendance Summary", "📚 Study Materials"]
 if is_cr_gr:
     nav_tabs.append("🛠️ CR/GR Control Room")
 
 active_tab = st.sidebar.radio("Navigation", nav_tabs)
+
+# ==============================================================================
+# CLASS OVERVIEW
+# ==============================================================================
+if active_tab == "🏠 Class Overview":
+    st.markdown("### UET HUB · CLASS PILOT")
+    first_name = (st.session_state.get("full_name") or "Student").strip().split()
+    st.title(f"Welcome, {first_name[0] if first_name else 'Student'}.")
+    st.caption("Your class schedule, attendance, and next deadlines at a glance.")
+    attendance_totals = execute_query(
+        "SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'Present') "
+        "FROM attendance WHERE student_id = ?",
+        (st.session_state["user_id"],)
+    )
+    upcoming_events = execute_query(
+        "SELECT category, course, deadline, details FROM academic_events "
+        "WHERE deadline >= ? ORDER BY deadline ASC LIMIT 5",
+        (datetime.now(PAKISTAN_TIME).date(),)
+    )
+    class_sessions = attendance_totals[0] if attendance_totals else (0, 0)
+    total_marks, present_marks = class_sessions
+    attendance_rate = round((present_marks / total_marks) * 100) if total_marks else 0
+    metric_cols = st.columns(3)
+    metric_cols[0].metric("Attendance", f"{attendance_rate}%", f"{present_marks} of {total_marks} marked present")
+    metric_cols[1].metric("Upcoming class tasks", len(upcoming_events), "Assignments, quizzes, and notices")
+    metric_cols[2].metric("Class subjects", len(SEMESTER_SUBJECTS), "Timetable and study material")
+    st.subheader("Coming up")
+    if upcoming_events:
+        for category, course, deadline, details in upcoming_events:
+            with st.container(border=True):
+                event_cols = st.columns([1, 3, 1])
+                event_cols[0].markdown(f"**{category}**")
+                event_cols[1].markdown(f"**{course}**  \n{details or 'Class update'}")
+                event_cols[2].caption(str(deadline))
+    else:
+        st.success("You are all caught up. New class deadlines will appear here.")
+    st.caption("UET Hub is a PF class project pilot; your university LMS remains the official place for course registration.")
 
 # ==============================================================================
 # TAB 1: TIMETABLE (CHRONOLOGICAL DISPLAY)
@@ -255,8 +353,7 @@ if active_tab == "📅 Timetable":
     )
 
     if schedule:
-        df_time = pd.DataFrame(schedule, columns=["Course", "Timing", "Room", "Instructor"])
-        st.dataframe(df_time, use_container_width=True, hide_index=True)
+        show_table(schedule, ["Course", "Timing", "Room", "Instructor"])
     else:
         if selected_day == "Thursday":
             st.info("Thursday is an official reserved day / off.")
@@ -274,8 +371,7 @@ elif active_tab == "📌 Events & Quizzes":
     )
 
     if events:
-        df_ev = pd.DataFrame(events, columns=["Category", "Course", "Deadline", "Details"])
-        st.dataframe(df_ev, use_container_width=True, hide_index=True)
+        show_table(events, ["Category", "Course", "Deadline", "Details"])
     else:
         st.info("No upcoming deadlines or pending academic tasks posted.")
 
@@ -301,12 +397,19 @@ elif active_tab == "📍 Mark Attendance":
         else:
             st.write(f"### Active Session: **{s_course}**")
             entered_pin = st.text_input("Enter 4-Digit Passcode", max_chars=4, key="pin_submission_box")
+            attempt_key = f"pin_attempts:{s_id}"
+            if attempt_key not in st.session_state:
+                st.session_state[attempt_key] = 0
 
             if st.button("Submit My Attendance"):
-                today_str = datetime.now().strftime("%Y-%m-%d")
+                today_str = datetime.now(PAKISTAN_TIME).date().isoformat()
 
-                if entered_pin.strip() != s_pin:
-                    st.error("Incorrect PIN. Please verify the code announced in class.")
+                if st.session_state[attempt_key] >= 5:
+                    st.error("This browser session has used all five PIN attempts. Ask your CR/GR to confirm your attendance.")
+                elif not hmac.compare_digest(entered_pin.strip().encode("utf-8"), s_pin.encode("utf-8")):
+                    st.session_state[attempt_key] += 1
+                    remaining = 5 - st.session_state[attempt_key]
+                    st.error("Incorrect PIN. This session will lock after five incorrect tries." if remaining else "Incorrect PIN. This browser session is now locked for this attendance PIN.")
                 else:
                     already_marked = execute_query(
                         "SELECT id FROM attendance WHERE student_id = ? AND course = ? AND date = ?",
@@ -320,6 +423,7 @@ elif active_tab == "📍 Mark Attendance":
                             (st.session_state["user_id"], s_course, today_str),
                             commit=True
                         )
+                        st.session_state[attempt_key] = 0
                         st.success(f"Attendance recorded as **Present** for {s_course}!")
                         st.balloons()
 
@@ -337,39 +441,33 @@ elif active_tab == "📊 Attendance Summary":
     if not user_att:
         st.info("No attendance records found under your account.")
     else:
-        df_att = pd.DataFrame(user_att, columns=["Course", "Status"])
-        summary_list = []
+        summary = []
+        for course in SEMESTER_SUBJECTS:
+            course_marks = [mark for mark in user_att if mark[0] == course]
+            total = len(course_marks)
+            if total == 0:
+                continue
 
-        for c in SEMESTER_SUBJECTS:
-            c_data = df_att[df_att["Course"] == c]
-            total_c = len(c_data)
-            if total_c > 0:
-                presents = len(c_data[c_data["Status"] == "Present"])
-                pct = round((presents / total_c) * 100, 1)
+            present = sum(1 for mark in course_marks if mark[1] == "Present")
+            percent = round(present / total * 100, 1)
+            needed = max(0, total * 3 - present * 4)  # classes needed to reach 75%
+            below_75 = present * 4 < total * 3
+            summary.append({
+                "Course": course,
+                "Classes": total,
+                "Present": present,
+                "Attendance": f"{percent}%",
+                "Status": "Low" if below_75 else "Good",
+                "Classes Needed for 75%": needed,
+            })
 
-                needed = 0
-                if pct < 75.0:
-                    needed = int(-(-(0.75 * total_c - presents) // 0.25))
-
-                summary_list.append({
-                    "Course": c,
-                    "Total Conducted": total_c,
-                    "Present": presents,
-                    "Percentage": f"{pct}%",
-                    "Status": "⚠️ Shortage Alert" if pct < 75.0 else "✅ Safe",
-                    "Classes Needed for 75%": needed if needed > 0 else 0
-                })
-
-        if summary_list:
-            df_summary = pd.DataFrame(summary_list)
-            st.dataframe(df_summary, use_container_width=True, hide_index=True)
-
-            shortages = df_summary[df_summary["Status"] == "⚠️ Shortage Alert"]
-            if not shortages.empty:
-                for _, row in shortages.iterrows():
-                    st.error(
-                        f"🚨 **{row['Course']}**: Attendance is at **{row['Percentage']}**! "
-                        f"You must attend the next **{row['Classes Needed for 75%']}** consecutive lectures without missing one to reach 75%."
+        if summary:
+            st.dataframe(summary, use_container_width=True, hide_index=True)
+            for row in summary:
+                if row["Status"] == "Low":
+                    st.warning(
+                        f"{row['Course']}: attend the next {row['Classes Needed for 75%']} "
+                        "classes to reach 75%."
                     )
         else:
             st.info("No classes recorded yet for the defined semester subjects.")
@@ -403,59 +501,28 @@ elif active_tab == "📚 Study Materials":
         st.info("No study resources uploaded yet for this selection.")
 
 # ==============================================================================
-# TAB 6: GPA CALCULATOR
-# ==============================================================================
-elif active_tab == "🧮 GPA Calculator":
-    st.title("🧮 Academic Performance Calculator")
-
-    grade_points = {
-        "A (4.00)": 4.0, "A- (3.70)": 3.7, "B+ (3.30)": 3.3,
-        "B (3.00)": 3.0, "B- (2.70)": 2.7, "C+ (2.30)": 2.3,
-        "C (2.00)": 2.0, "D (1.00)": 1.0, "F (0.00)": 0.0
-    }
-
-    st.subheader("Semester GPA Estimation")
-    num_courses = st.number_input("Number of Courses", min_value=1, max_value=10, value=6)
-
-    total_weighted_points = 0.0
-    total_credit_hours = 0
-
-    cols = st.columns(3)
-    for i in range(num_courses):
-        with cols[i % 3]:
-            st.markdown(f"**Course {i+1}**")
-            ch = st.selectbox(f"Credit Hours #{i+1}", [4, 3, 2, 1], index=1, key=f"ch_{i}")
-            gr = st.selectbox(f"Expected Grade #{i+1}", list(grade_points.keys()), key=f"gr_{i}")
-            total_weighted_points += ch * grade_points[gr]
-            total_credit_hours += ch
-
-    if total_credit_hours > 0:
-        calculated_gpa = round(total_weighted_points / total_credit_hours, 2)
-        st.metric(label="Estimated Semester GPA", value=f"{calculated_gpa} / 4.00")
-
-# ==============================================================================
 # TAB 7: CR / GR CONTROL ROOM (ADMIN ONLY)
 # ==============================================================================
 elif active_tab == "🛠️ CR/GR Control Room" and is_cr_gr:
     st.title("🛠️ Representative Control Room")
 
-    cr_panel_tab1, cr_panel_tab2, cr_panel_tab3, cr_panel_tab4, cr_panel_tab5 = st.tabs([
+    attendance_tab, summary_tab, notices_tab, resources_tab, timetable_tab = st.tabs([
         "📡 Attendance Session",
-        "📥 Export CSV Roster",
+        "📊 Whole-Class Summary",
         "📢 Post Academic Notice",
         "📚 Upload Resource",
         "📅 Manage Timetable"
     ])
 
     # Sub-Tab 1: Passcode Session Generator
-    with cr_panel_tab1:
+    with attendance_tab:
         st.subheader("Start Live Attendance Session")
         sess_subj = st.selectbox("Select Course", SEMESTER_SUBJECTS, key="cr_active_subj")
         duration = st.slider("Session Validity (Minutes)", min_value=1, max_value=15, value=5)
 
         if st.button("🚀 Generate PIN & Open Session"):
-            generated_pin = str(random.randint(1000, 9999))
-            expires_at = datetime.utcnow() + timedelta(minutes=duration)
+            generated_pin = f"{secrets.randbelow(10_000):04d}"
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=duration)
 
             execute_query(
                 "UPDATE attendance_sessions SET is_active = FALSE WHERE is_active = TRUE",
@@ -471,46 +538,80 @@ elif active_tab == "🛠️ CR/GR Control Room" and is_cr_gr:
             st.metric(label="Class PIN Code", value=generated_pin)
             st.info(f"Announce this PIN code to the class. It will automatically expire in {duration} minutes.")
 
-    # Sub-Tab 2: Export Attendance Roster CSV
-    with cr_panel_tab2:
-        st.subheader("Download Class Attendance Spreadsheet")
-        exp_course = st.selectbox("Select Subject", ["All Courses"] + SEMESTER_SUBJECTS, key="csv_subj_export")
+    # Class Summary: CR/GR can see each roster member, including classmates
+    # who have not created a UET Hub account yet.
+    with summary_tab:
+        st.subheader("Whole-Class Attendance Summary")
+        st.caption("Private to CR/GR. This includes the class roster loaded from Supabase; unregistered classmates appear with zero recorded marks.")
+        summary_subject = st.selectbox("Filter by subject", ["All Subjects"] + SEMESTER_SUBJECTS, key="class_summary_subject")
+        if summary_subject == "All Subjects":
+            class_records = execute_query("""
+                SELECT r.registration_no, r.full_name,
+                    COUNT(a.id) FILTER (WHERE a.status = 'Present')::integer,
+                    COUNT(a.id) FILTER (WHERE a.status = 'Absent')::integer,
+                    COUNT(a.id) FILTER (WHERE a.status = 'Leave')::integer,
+                    COUNT(a.id)::integer
+                FROM department_roster AS r
+                LEFT JOIN users AS u ON u.reg_no = r.registration_no
+                LEFT JOIN attendance AS a ON a.student_id = u.id
+                GROUP BY r.registration_no, r.full_name
+                ORDER BY r.registration_no
+            """)
+        else:
+            class_records = execute_query("""
+                SELECT r.registration_no, r.full_name,
+                    COUNT(a.id) FILTER (WHERE a.status = 'Present')::integer,
+                    COUNT(a.id) FILTER (WHERE a.status = 'Absent')::integer,
+                    COUNT(a.id) FILTER (WHERE a.status = 'Leave')::integer,
+                    COUNT(a.id)::integer
+                FROM department_roster AS r
+                LEFT JOIN users AS u ON u.reg_no = r.registration_no
+                LEFT JOIN attendance AS a ON a.student_id = u.id AND a.course = ?
+                GROUP BY r.registration_no, r.full_name
+                ORDER BY r.registration_no
+            """, (summary_subject,))
 
-        if st.button("Compile CSV File"):
-            if exp_course == "All Courses":
-                records = execute_query("""
-                    SELECT u.reg_no, u.full_name, a.course, a.date, a.status
-                    FROM attendance a
-                    JOIN users u ON a.student_id = u.id
-                    ORDER BY a.date DESC, u.reg_no ASC;
-                """)
-            else:
-                records = execute_query("""
-                    SELECT u.reg_no, u.full_name, a.course, a.date, a.status
-                    FROM attendance a
-                    JOIN users u ON a.student_id = u.id
-                    WHERE a.course = ?
-                    ORDER BY a.date DESC, u.reg_no ASC;
-                """, (exp_course,))
+        if class_records:
+            class_rows = []
+            for record in class_records:
+                reg_no, name, present, absent, excused, total = record
+                percent = round(present / total * 100, 1) if total else 0.0
+                class_rows.append({
+                    "Registration Number": reg_no,
+                    "Student": name,
+                    "Present": present,
+                    "Absent": absent,
+                    "Excused": excused,
+                    "Total Marked": total,
+                    "Attendance %": percent,
+                })
 
-            if not records:
-                st.warning("No attendance records found to export.")
-            else:
-                df_export = pd.DataFrame(
-                    records,
-                    columns=["Registration No", "Full Name", "Course", "Date", "Status"]
-                )
-                csv_bytes = df_export.to_csv(index=False).encode("utf-8")
-                st.success(f"Ready! Found {len(df_export)} attendance entries.")
-                st.download_button(
-                    label="⬇️ Download Attendance CSV",
-                    data=csv_bytes,
-                    file_name=f"Attendance_{exp_course.replace(' ', '_')}.csv",
-                    mime="text/csv"
-                )
+            present_total = sum(row["Present"] for row in class_rows)
+            absent_total = sum(row["Absent"] for row in class_rows)
+            excused_total = sum(row["Excused"] for row in class_rows)
+            avg_rate = round(sum(row["Attendance %"] for row in class_rows) / len(class_rows), 1)
+            stats = st.columns(4)
+            stats[0].metric("Class roster", len(class_rows))
+            stats[1].metric("Average attendance", f"{avg_rate}%")
+            stats[2].metric("Present marks", present_total)
+            stats[3].metric("Absent marks", absent_total, f"{excused_total} excused")
 
-    # Sub-Tab 3: Add Events / Deadlines
-    with cr_panel_tab3:
+            st.dataframe(class_rows, use_container_width=True, hide_index=True)
+            csv_file = io.StringIO()
+            writer = csv.DictWriter(csv_file, fieldnames=class_rows[0].keys())
+            writer.writeheader()
+            writer.writerows(class_rows)
+            st.download_button(
+                "Download class summary CSV",
+                data=csv_file.getvalue().encode("utf-8"),
+                file_name="UET_Hub_Class_Attendance_Summary.csv",
+                mime="text/csv",
+            )
+        else:
+            st.info("The class roster has not been loaded yet. Check the Supabase connection.")
+
+    # Add Events / Deadlines
+    with notices_tab:
         st.subheader("Post Assignment / Quiz Deadline")
         with st.form("add_event_form"):
             ev_cat = st.selectbox("Category", ["Assignment", "Quiz", "Lab Task", "Announcement"])
@@ -527,54 +628,57 @@ elif active_tab == "🛠️ CR/GR Control Room" and is_cr_gr:
                 )
                 st.success("Academic deadline published successfully!")
 
-    # Sub-Tab 4: Upload Resources (Direct PDF or Link)
-    with cr_panel_tab4:
-        st.subheader("Upload Lab Manuals, Slides & Handouts")
+    # Share or remove study links
+    with resources_tab:
+        st.subheader("Share Slides, Handouts & Past Papers")
         with st.form("add_res_form"):
             res_subj = st.selectbox("Subject", SEMESTER_SUBJECTS, key="res_subj_post")
-            res_title = st.text_input("Document Title (e.g. Lab Manual 01 - Basics)")
-            res_type = st.selectbox("Document Type", ["Lab Manual", "Lecture Slide", "Past Paper", "Book/Notes"])
-            
-            uploaded_pdf = st.file_uploader("Upload PDF File (Optional)", type=["pdf"])
-            res_url = st.text_input("Or Paste Drive / Direct Link", help="Used if no file is uploaded above")
-            
-            post_res = st.form_submit_button("Upload Resource")
+            res_title = st.text_input("Document Title (e.g. AICT Week 2 Slides)")
+            res_type = st.selectbox("Document Type", ["Lecture Slide", "Lab Manual", "Past Paper", "Book/Notes"])
+            res_url = st.text_input("Google Drive / Resource Link", placeholder="https://drive.google.com/file/d/...")
+            post_res = st.form_submit_button("Publish Resource")
 
             if post_res:
-                final_url = res_url.strip() if res_url else ""
-                
-                # If a file was uploaded directly, attempt to upload to Supabase Storage
-                if uploaded_pdf is not None:
-                    try:
-                        from supabase import create_client
-                        sb_url = st.secrets.get("supabase", {}).get("url") or f"https://{st.secrets['postgres']['host'].split('.')[0]}.supabase.co"
-                        sb_key = st.secrets.get("supabase", {}).get("key") or st.secrets["postgres"]["password"]
-                        
-                        sb_client = create_client(sb_url, sb_key)
-                        clean_filename = f"{res_subj[:4]}_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uploaded_pdf.name}"
-                        sb_client.storage.from_("uet_materials").upload(
-                            path=clean_filename,
-                            file=uploaded_pdf.read(),
-                            file_options={"content-type": "application/pdf"}
-                        )
-                        final_url = sb_client.storage.from_("uet_materials").get_public_url(clean_filename)
-                    except Exception as upload_err:
-                        # If bucket/credentials aren't setup yet, warn user
-                        if not final_url:
-                            st.error(f"Storage upload failed: {upload_err}. Please paste a Drive link instead.")
-
-                if not res_title or not final_url:
-                    st.error("Please provide a Title and either upload a PDF or paste a link.")
+                parsed_resource_url = urlparse(res_url.strip())
+                if not res_title.strip() or len(res_title.strip()) > 160 or parsed_resource_url.scheme != "https" or not parsed_resource_url.netloc:
+                    st.error("Enter a title and a complete secure link beginning with https://.")
                 else:
                     execute_query(
                         "INSERT INTO study_resources (subject, title, doc_type, resource_url, uploaded_by) VALUES (?, ?, ?, ?, ?)",
-                        (res_subj, res_title, res_type, final_url, st.session_state["full_name"]),
+                        (res_subj, res_title.strip(), res_type, res_url.strip(), st.session_state["full_name"]),
                         commit=True
                     )
-                    st.success(f"Resource '{res_title}' posted successfully!")
+                    st.success(f"Successfully posted '{res_title}' to the class portal!")
+                    st.rerun()
 
-    # Sub-Tab 5: Add Lecture Slot to Timetable
-    with cr_panel_tab5:
+        st.divider()
+        st.subheader("🗑️ Delete Existing Resource")
+
+        # Fetch all uploaded resources to allow selective deletion
+        all_res = execute_query("SELECT id, subject, title, doc_type FROM study_resources ORDER BY id DESC")
+
+        if not all_res:
+            st.caption("No resources found in the database to delete.")
+        else:
+            # Map formatted display strings to database row IDs
+            res_options = {
+                f"[{r[1]}] {r[2]} ({r[3]})": r[0]
+                for r in all_res
+            }
+
+            selected_to_delete = st.selectbox(
+                "Choose the resource you want to remove:",
+                options=list(res_options.keys()),
+                key="delete_res_selector"
+            )
+
+            if st.button("Delete Selected Resource", type="primary"):
+                target_id = res_options[selected_to_delete]
+                execute_query("DELETE FROM study_resources WHERE id = ?", (target_id,), commit=True)
+                st.success(f"Removed: {selected_to_delete}")
+                st.rerun()
+    # Add a lecture to the timetable
+    with timetable_tab:
         st.subheader("Add Lecture Slot to Timetable")
         with st.form("add_timetable_slot_form"):
             tt_day = st.selectbox("Day of Week", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"])

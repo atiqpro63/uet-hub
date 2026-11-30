@@ -1,9 +1,18 @@
 # UET Hub
 
-UET Hub is becoming a department-wide academic portal. The web app uses Next.js
-for the site, Supabase Auth for approved university accounts, and Supabase
-Postgres for department data. The original Streamlit app remains in the repo as
-a reference during the migration.
+This repository contains the Next.js department portal and the Streamlit class
+pilot. The original Streamlit deployment runs `uet_hub.py` from this repository
+and continues using the existing Supabase project and its private Streamlit
+Secrets.
+
+## Streamlit class pilot
+
+The Streamlit app provides the class timetable, attendance, notices and
+deadlines, study resources, and CR/GR tools. For local use, install the packages
+in `requirements.txt` and run `streamlit run uet_hub.py`. Keep the existing
+`[postgres]` settings in Streamlit Community Cloud if you are continuing to use
+the original Supabase database. Never commit `.streamlit/secrets.toml` or
+student data. See `CODE_GUIDE.md` for a plain-language explanation of the app.
 
 ## Run the web app locally
 
@@ -68,10 +77,9 @@ class-pilot baseline yet.
 
 ## Legacy files
 
-`uet_hub.py` is the earlier Streamlit prototype. `uet_hub_system.db` is a local
-legacy database and is not used by the web app. Do not commit it or real student
-data. The legacy database file was removed from the current GitHub branch; its
-old Git history still needs a separately approved history rewrite to erase it.
-The prototype continues to use salted PBKDF2-SHA256 password storage and keeps
-its database connection on the server. The department web portal uses Supabase
-Auth instead of the prototype's local account table.
+`uet_hub.py` is the Streamlit class pilot. `uet_hub_system.db` is an old local
+prototype backup; the app does not read it. Do not commit it or real student
+data. Historical versions of the repository may still contain that database.
+The Streamlit app keeps its database connection on the server and stores UET Hub
+passwords as salted PBKDF2-SHA256 hashes. The separate Next.js portal uses
+Supabase Auth.
