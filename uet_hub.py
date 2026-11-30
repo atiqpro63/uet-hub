@@ -1,6 +1,7 @@
 # Installed packages used by the app.
 import streamlit as st
 import psycopg2
+from psycopg2 import pool
 
 # Python's built-in modules for passwords, dates, links, and CSV files.
 import hashlib
