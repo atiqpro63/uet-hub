@@ -1,8 +1,16 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { SignInForm } from "./sign-in-form";
 import { RegistrationForm } from "./registration-form";
 
-export default function LoginPage() {
+export const instant = false;
+
+export default async function LoginPage() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (typeof auth?.claims?.sub === "string") redirect("/dashboard");
+
   return (
     <main className="site-shell">
       <header className="topbar">
