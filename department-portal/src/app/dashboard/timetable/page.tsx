@@ -1,12 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-
-const dayNames: Record<number, string> = {
-  1: "Monday",
-  2: "Tuesday",
-  3: "Wednesday",
-  4: "Thursday",
-  5: "Friday",
-};
+import TimetableTabs from "./timetable-tabs";
 
 export default async function TimetablePage() {
   const supabase = await createClient();
@@ -29,33 +22,7 @@ export default async function TimetablePage() {
         </div>
         <p>The weekly timetable shared by your class</p>
       </div>
-      <p className="notice success-notice">Thursday is the official reserved day / off.</p>
-      {slots?.length ? (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr><th>Day</th><th>Time</th><th>Course</th><th>Room</th><th>Instructor</th></tr>
-            </thead>
-            <tbody>
-              {slots.map((slot) => (
-                <tr key={slot.id}>
-                  <td>{dayNames[slot.day_of_week] ?? "Day"}</td>
-                  <td>{slot.starts_at.slice(0, 5)} – {slot.ends_at.slice(0, 5)}</td>
-                  <td>{slot.course_name}</td>
-                  <td>{slot.room}</td>
-                  <td>{slot.instructor}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="empty-state">
-          <span className="empty-icon">▦</span>
-          <h2>No timetable published</h2>
-          <p>Your class schedule will appear here when it is available.</p>
-        </div>
-      )}
+      <TimetableTabs slots={slots ?? []} />
     </section>
   );
 }

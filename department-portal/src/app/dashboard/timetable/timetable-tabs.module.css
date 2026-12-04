@@ -1,0 +1,143 @@
+.tabs {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: inline-flex;
+  min-width: 108px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 15px 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  background: transparent;
+  color: #718078;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.tab:hover {
+  background: #eef4ee;
+  color: var(--green-dark);
+}
+
+.tab:focus-visible {
+  outline: 3px solid #176b4d55;
+  outline-offset: -3px;
+}
+
+.activeTab,
+.activeTab:hover {
+  position: relative;
+  margin-bottom: -1px;
+  border-color: var(--line);
+  background: #fffefa;
+  color: var(--green-dark);
+}
+
+.activeTab::before {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: #47a777;
+  content: "";
+}
+
+.count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 20px;
+  background: #eef2ed;
+  color: #77847b;
+  font-size: 9px;
+}
+
+.activeTab .count {
+  background: #e5f2e7;
+  color: var(--green-dark);
+}
+
+.panel {
+  padding-top: 22px;
+  outline: none;
+}
+
+.panelHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.panelHeading h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 25px;
+  font-weight: 400;
+}
+
+.panelHeading > span {
+  color: #7c8880;
+  font-size: 10px;
+}
+
+.dayOff {
+  display: grid;
+  justify-items: center;
+  padding: 48px 20px;
+  border: 1px dashed #cfdacf;
+  border-radius: 8px;
+  background: #fbfcf9;
+  text-align: center;
+}
+
+.dayOff > span {
+  color: var(--green);
+  font-size: 22px;
+}
+
+.dayOff h3 {
+  margin: 12px 0 5px;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.dayOff p {
+  margin: 0;
+  color: #7c8880;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 560px) {
+  .tabs {
+    margin-right: -5.5vw;
+  }
+
+  .tab {
+    min-width: 94px;
+    padding: 12px 11px;
+    font-size: 11px;
+  }
+
+  .panel {
+    padding-top: 17px;
+  }
+}
