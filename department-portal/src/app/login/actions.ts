@@ -57,10 +57,10 @@ export async function requestStudentAccess(_previous: AuthFormState, formData: F
   const registrationNo = cleanRegistration(formData.get("registration_no"));
   const email = cleanEmail(formData.get("email"));
   if (fullName.length < 3 || fullName.length > 120 || !/^20\d{2}-[A-Z]{2,3}-\d{3}$/.test(registrationNo)) {
-    return { message: "Enter your name and registration number, for example 2026-DS-308.", sent: false };
+    return { message: "Enter your full name and actual registration number in the format 2026-DS-XXX.", sent: false };
   }
   if (!validEmail(email) || email !== expectedStudentEmail(registrationNo)) {
-    return { message: "Use the student UET email created from your registration number (for example, 2026ds308@student.uet.edu.pk).", sent: false };
+    return { message: "Use your student UET email generated from your registration number (format: 2026dsxxx@student.uet.edu.pk).", sent: false };
   }
 
   try {
