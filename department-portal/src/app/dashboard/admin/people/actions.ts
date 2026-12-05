@@ -48,14 +48,15 @@ export async function updateDepartmentMember(formData: FormData) {
   const registrationNo = String(formData.get("registration_no") ?? "").trim().toUpperCase();
   if (!/^[0-9a-f-]{36}$/i.test(memberId) || fullName.length < 2 || fullName.length > 120 || !["active","suspended","pending"].includes(status)) redirect("/dashboard/admin/people?error=member");
   if (memberId === userId && status !== "active") redirect("/dashboard/admin/people?error=self");
-  const {data: target} = await supabase.from("department_profiles").select("id,role").eq("id",memberId).maybeSingle();
+  const {data: target} = await supabase.from("department_profiles").select("id,role,email,account_status").eq("id",memberId).maybeSingle();
   if (!target || (target.role !== requestedRole && !isOwner)) redirect("/dashboard/admin/people?error=role");
+  if (["admin","owner"].includes(target.role) && !isOwner && status !== target.account_status) redirect("/dashboard/admin/people?error=role");
   const allowedRoles = ["student","cr","gr","faculty","admin","owner"];
   if (isOwner && !allowedRoles.includes(requestedRole)) redirect("/dashboard/admin/people?error=role");
   const update: Record<string,string> = {full_name:fullName,account_status:status};
   if (["student","cr","gr"].includes(target.role)) {
     if (!/^20\\d{2}-[A-Z]{2,3}-\\d{3}$/.test(registrationNo)) redirect("/dashboard/admin/people?error=member");
-    const {data: roster} = await supabase.from("department_roster").select("registration_no").eq("registration_no",registrationNo).eq("university_email",(await supabase.from("department_profiles").select("email").eq("id",memberId).single()).data?.email ?? "").maybeSingle();
+    const {data: roster} = await supabase.from("department_roster").select("registration_no").eq("registration_no",registrationNo).eq("university_email",target.email ?? "").maybeSingle();
     if (!roster) redirect("/dashboard/admin/people?error=member");
     update.registration_no = registrationNo;
   }
