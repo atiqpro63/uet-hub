@@ -1,5 +1,42 @@
+"use client";
+
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+
+const destinations = [
+  {
+    number: "01",
+    eyebrow: "YOUR RECORD",
+    title: "Attendance",
+    description: "Review attendance records and, where permitted, manage class sessions.",
+    href: "/dashboard/attendance",
+    action: "Open attendance",
+  },
+  {
+    number: "02",
+    eyebrow: "WEEKLY PLAN",
+    title: "Timetable",
+    description: "Find your scheduled classes, course codes, instructors, and rooms.",
+    href: "/dashboard/timetable",
+    action: "View timetable",
+  },
+  {
+    number: "03",
+    eyebrow: "DEPARTMENT BOARD",
+    title: "Updates & resources",
+    description: "Catch important announcements and access shared study material.",
+    href: "/dashboard/updates",
+    action: "Browse updates",
+  },
+  {
+    number: "04",
+    eyebrow: "LEARNING SPACE",
+    title: "Assignments & quizzes",
+    description: "Keep track of coursework, submit responses, and review due work.",
+    href: "/dashboard/learning",
+    action: "Open classwork",
+  },
+];
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -7,49 +44,76 @@ export default async function DashboardPage() {
   const userId = typeof auth?.claims?.sub === "string" ? auth.claims.sub : null;
   if (!userId) return null;
 
-  const { data: profile } = await supabase
-    .from("department_profiles")
-    .select("full_name, registration_no, role")
-    .eq("id", userId)
-    .maybeSingle();
-  const { data: offerings } = await supabase
-    .from("course_offerings")
-    .select("id, section_name, course:department_courses(course_code, title)");
+  const [{ data: profile }, { data: offerings }] = await Promise.all([
+    supabase
+      .from("department_profiles")
+      .select("full_name, registration_no, role")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase.from("course_offerings").select("id, section_name"),
+  ]);
 
   const courseCount = offerings?.length ?? 0;
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "there";
 
   return (
-    <section className="dashboard-page">
-      <div className="dashboard-header">
-        <div>
+    <section className="dashboard-page dashboard-overview">
+      <div className="dashboard-welcome">
+        <div className="dashboard-welcome-copy">
           <span className="eyebrow"><span className="eyebrow-dot" /> YOUR DEPARTMENT PORTAL</span>
-          <h1>Welcome, {profile?.full_name?.split(" ")[0] ?? "there"}.</h1>
+          <h1>Good to see you, <em>{firstName}.</em></h1>
+          <p>Your department essentials, organized in one place. Pick up where you left off.</p>
         </div>
-        <p>{profile?.registration_no ?? "Department account"} · {profile?.role ?? "Member"}</p>
+        <div className="dashboard-welcome-mark" aria-hidden="true">U</div>
       </div>
-      <div className="dashboard-grid">
-        <Link className="dashboard-tile" href="/dashboard/attendance">
-          <span>01 / ATTENDANCE</span>
-          <h2>Attendance</h2>
-          <p>Check your attendance summary. Assigned CR/GR and faculty can manage their sections.</p>
-        </Link>
-        <Link className="dashboard-tile" href="/dashboard/timetable">
-          <span>02 / SCHEDULE</span>
-          <h2>Timetable</h2>
-          <p>See your scheduled courses, instructors, and rooms.</p>
-        </Link>
-        <Link className="dashboard-tile" href="/dashboard/updates">
-          <span>03 / DEPARTMENT BOARD</span>
-          <h2>Updates & resources</h2>
-          <p>Read important course updates and open shared study material.</p>
-        </Link>
-      <Link className="dashboard-tile" href="/dashboard/learning">
-        <span>04 / COURSEWORK</span>
-        <h2>Assignments & quizzes</h2>
-        <p>Post assignments and quizzes, submit responses, and review due work.</p>
-      </Link>
+
+      <div className="dashboard-overview-layout">
+        <div className="dashboard-main-content">
+          <div className="dashboard-section-heading">
+            <div>
+              <span className="dashboard-section-kicker">YOUR WORKSPACE</span>
+              <h2>Quick access</h2>
+            </div>
+            <span className="dashboard-section-aside">Choose a space to continue <span aria-hidden="true">↘</span></span>
+          </div>
+
+          <div className="dashboard-grid dashboard-action-grid">
+            {destinations.map((item) => (
+              <Link className="dashboard-tile dashboard-action-tile" href={item.href} key={item.href}>
+                <div className="dashboard-tile-top">
+                  <span>{item.number} / {item.eyebrow}</span>
+                  <span className="dashboard-tile-arrow" aria-hidden="true">↗</span>
+                </div>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                <span className="dashboard-tile-action">{item.action} <span aria-hidden="true">→</span></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <aside className="dashboard-side-panel" aria-label="Account overview">
+          <span className="dashboard-section-kicker">AT A GLANCE</span>
+          <h2>Your portal</h2>
+          <div className="dashboard-stat">
+            <span>COURSE SECTIONS VISIBLE</span>
+            <strong>{courseCount}</strong>
+            <small>{courseCount === 1 ? "section currently visible to your account" : "sections currently visible to your account"}</small>
+          </div>
+          <div className="dashboard-profile-detail">
+            <span>ACCOUNT ROLE</span>
+            <strong>{profile?.role ?? "Member"}</strong>
+          </div>
+          <div className="dashboard-profile-detail">
+            <span>REGISTRATION</span>
+            <strong>{profile?.registration_no || "Not provided"}</strong>
+          </div>
+          <div className="dashboard-side-note">
+            <span className="dashboard-side-note-dot" />
+            <p>Official course registration remains managed through the university LMS.</p>
+          </div>
+        </aside>
       </div>
-      <p className="dashboard-note">{courseCount > 0 ? `${courseCount} course section${courseCount === 1 ? "" : "s"} available to your account. Official course registration stays in the university LMS.` : "Your department information appears after an administrator approves your account and course roster."}</p>
     </section>
   );
 }
