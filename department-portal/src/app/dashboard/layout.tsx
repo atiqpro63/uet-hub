@@ -20,6 +20,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     ["Overview", "/dashboard"],
     ["Attendance", "/dashboard/attendance"],
     ["Timetable", "/dashboard/timetable"],
+    ["Courses", "/dashboard/courses"],
     ["Updates", "/dashboard/updates"],
     ["Classwork", "/dashboard/learning"],
     ...(profile?.role === "admin" ? [["Department admin", "/dashboard/admin"]] : []),
@@ -67,3 +68,4 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     </main>
   );
 }
+
