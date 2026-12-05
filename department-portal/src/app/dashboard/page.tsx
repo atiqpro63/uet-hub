@@ -1,41 +1,11 @@
-"use client";
-
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
 const destinations = [
-  {
-    number: "01",
-    eyebrow: "YOUR RECORD",
-    title: "Attendance",
-    description: "Review attendance records and, where permitted, manage class sessions.",
-    href: "/dashboard/attendance",
-    action: "Open attendance",
-  },
-  {
-    number: "02",
-    eyebrow: "WEEKLY PLAN",
-    title: "Timetable",
-    description: "Find your scheduled classes, course codes, instructors, and rooms.",
-    href: "/dashboard/timetable",
-    action: "View timetable",
-  },
-  {
-    number: "03",
-    eyebrow: "DEPARTMENT BOARD",
-    title: "Updates & resources",
-    description: "Catch important announcements and access shared study material.",
-    href: "/dashboard/updates",
-    action: "Browse updates",
-  },
-  {
-    number: "04",
-    eyebrow: "LEARNING SPACE",
-    title: "Assignments & quizzes",
-    description: "Keep track of coursework, submit responses, and review due work.",
-    href: "/dashboard/learning",
-    action: "Open classwork",
-  },
+  { number: "01", eyebrow: "YOUR RECORD", title: "Attendance", description: "Review attendance records and, where permitted, manage class sessions.", href: "/dashboard/attendance", action: "Open attendance" },
+  { number: "02", eyebrow: "WEEKLY PLAN", title: "Timetable", description: "Find your scheduled classes, course codes, instructors, and rooms.", href: "/dashboard/timetable", action: "View timetable" },
+  { number: "03", eyebrow: "DEPARTMENT BOARD", title: "Updates & resources", description: "Catch important announcements and access shared study material.", href: "/dashboard/updates", action: "Browse updates" },
+  { number: "04", eyebrow: "LEARNING SPACE", title: "Assignments & quizzes", description: "Keep track of coursework, submit responses, and review due work.", href: "/dashboard/learning", action: "Open classwork" },
 ];
 
 export default async function DashboardPage() {
@@ -45,11 +15,7 @@ export default async function DashboardPage() {
   if (!userId) return null;
 
   const [{ data: profile }, { data: offerings }] = await Promise.all([
-    supabase
-      .from("department_profiles")
-      .select("full_name, registration_no, role")
-      .eq("id", userId)
-      .maybeSingle(),
+    supabase.from("department_profiles").select("full_name, registration_no, role").eq("id", userId).maybeSingle(),
     supabase.from("course_offerings").select("id, section_name"),
   ]);
 
@@ -70,13 +36,9 @@ export default async function DashboardPage() {
       <div className="dashboard-overview-layout">
         <div className="dashboard-main-content">
           <div className="dashboard-section-heading">
-            <div>
-              <span className="dashboard-section-kicker">YOUR WORKSPACE</span>
-              <h2>Quick access</h2>
-            </div>
+            <div><span className="dashboard-section-kicker">YOUR WORKSPACE</span><h2>Quick access</h2></div>
             <span className="dashboard-section-aside">Choose a space to continue <span aria-hidden="true">↘</span></span>
           </div>
-
           <div className="dashboard-grid dashboard-action-grid">
             {destinations.map((item) => (
               <Link className="dashboard-tile dashboard-action-tile" href={item.href} key={item.href}>
@@ -100,18 +62,9 @@ export default async function DashboardPage() {
             <strong>{courseCount}</strong>
             <small>{courseCount === 1 ? "section currently visible to your account" : "sections currently visible to your account"}</small>
           </div>
-          <div className="dashboard-profile-detail">
-            <span>ACCOUNT ROLE</span>
-            <strong>{profile?.role ?? "Member"}</strong>
-          </div>
-          <div className="dashboard-profile-detail">
-            <span>REGISTRATION</span>
-            <strong>{profile?.registration_no || "Not provided"}</strong>
-          </div>
-          <div className="dashboard-side-note">
-            <span className="dashboard-side-note-dot" />
-            <p>Official course registration remains managed through the university LMS.</p>
-          </div>
+          <div className="dashboard-profile-detail"><span>ACCOUNT ROLE</span><strong>{profile?.role ?? "Member"}</strong></div>
+          <div className="dashboard-profile-detail"><span>REGISTRATION</span><strong>{profile?.registration_no || "Not provided"}</strong></div>
+          <div className="dashboard-side-note"><span className="dashboard-side-note-dot" /><p>Official course registration remains managed through the university LMS.</p></div>
         </aside>
       </div>
     </section>
