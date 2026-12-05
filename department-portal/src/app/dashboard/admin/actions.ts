@@ -119,16 +119,31 @@ export async function approveDepartmentMember(formData: FormData) {
 
 export async function configureOffering(formData: FormData) {
   const { supabase } = await requireAdministrator();
-  const offeringId = String(formData.get("course_offering_id") ?? "");
+  const offeringIds = formData.getAll("course_offering_id").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
   const programCode = String(formData.get("program_code") ?? "").trim().toUpperCase();
   const cohortYear = Number(formData.get("cohort_year"));
-  if (!/^[0-9a-f-]{36}$/i.test(offeringId) || !["DS", "CYS"].includes(programCode)
-    || !Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2099) {
-    redirect("/dashboard/admin?error=program");
+  if (!offeringIds.length || !["DS", "CYS", "BOTH"].includes(programCode)
+    || !Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2099) redirect("/dashboard/admin?error=program");
+
+  const { data: existing, error: readError } = await supabase.from("course_offerings")
+    .select("id, course_id, term_id, section_name, program_code, cohort_year")
+    .in("id", offeringIds);
+  if (readError || !existing?.length) redirect("/dashboard/admin?error=program");
+  const targets = programCode === "BOTH" ? ["DS", "CYS"] : [programCode];
+  const base = existing[0];
+  for (const target of targets) {
+    const matching = existing.find((item) => item.program_code === target);
+    if (matching) {
+      const { error } = await supabase.from("course_offerings").update({ cohort_year: cohortYear }).eq("id", matching.id);
+      if (error) redirect("/dashboard/admin?error=program");
+    } else {
+      const { error } = await supabase.from("course_offerings").upsert({
+        course_id: base.course_id, term_id: base.term_id, section_name: base.section_name,
+        program_code: target, cohort_year: cohortYear,
+      }, { onConflict: "course_id,term_id,section_name,program_code,cohort_year", ignoreDuplicates: true });
+      if (error) redirect("/dashboard/admin?error=program");
+    }
   }
-  const { error } = await supabase.from("course_offerings")
-    .update({ program_code: programCode, cohort_year: cohortYear }).eq("id", offeringId);
-  if (error) redirect("/dashboard/admin?error=program");
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard/enroll");
   redirect("/dashboard/admin?mapped=1");
@@ -136,19 +151,24 @@ export async function configureOffering(formData: FormData) {
 
 export async function assignFaculty(formData: FormData) {
   const { supabase } = await requireAdministrator();
-  const offeringId = String(formData.get("course_offering_id") ?? "");
+  const offeringIds = formData.getAll("course_offering_id").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
   const facultyId = String(formData.get("faculty_id") ?? "");
-  if (!/^[0-9a-f-]{36}$/i.test(offeringId) || (facultyId && !/^[0-9a-f-]{36}$/i.test(facultyId))) {
-    redirect("/dashboard/admin?error=faculty");
-  }
+  const scope = String(formData.get("program_scope") ?? "").toUpperCase();
+  if (!offeringIds.length || !["DS", "CYS", "BOTH"].includes(scope) || (facultyId && !/^[0-9a-f-]{36}$/i.test(facultyId))) redirect("/dashboard/admin?error=faculty");
   if (facultyId) {
     const { data: faculty } = await supabase.from("department_profiles")
       .select("id").eq("id", facultyId).eq("role", "faculty").eq("account_status", "active").maybeSingle();
     if (!faculty) redirect("/dashboard/admin?error=faculty");
   }
-  const { error } = await supabase.from("course_offerings")
-    .update({ faculty_id: facultyId || null }).eq("id", offeringId);
-  if (error) redirect("/dashboard/admin?error=faculty");
+  const { data: offerings, error: readError } = await supabase.from("course_offerings")
+    .select("id, program_code").in("id", offeringIds);
+  if (readError || !offerings?.length) redirect("/dashboard/admin?error=faculty");
+  const targets = scope === "BOTH" ? ["DS", "CYS"] : [scope];
+  for (const offering of offerings.filter((item) => targets.includes(item.program_code ?? ""))) {
+    const { error } = await supabase.from("course_offerings")
+      .update({ faculty_id: facultyId || null }).eq("id", offering.id);
+    if (error) redirect("/dashboard/admin?error=faculty");
+  }
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard/timetable");
