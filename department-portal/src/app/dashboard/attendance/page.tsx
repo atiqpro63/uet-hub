@@ -46,7 +46,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
         .select("id").in("course_offering_id", enrolledOfferingIds)
         .not("ends_at", "is", null).lte("ends_at", new Date().toISOString()) : Promise.resolve({ data: [] }),
       supabase.from("class_attendance")
-        .select("id, status, marked_at, session:class_sessions!inner(session_date, ends_at, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title)))")
+        .select("id, status, marked_at, session:class_sessions!inner(id, session_date, ends_at, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title)))")
         .eq("student_id", userId).order("marked_at", { ascending: false }),
     ]);
     const completedSessionIds = new Set((sessions ?? []).map((session) => session.id));
