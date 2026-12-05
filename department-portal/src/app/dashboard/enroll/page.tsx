@@ -61,7 +61,7 @@ export default async function EnrollPage({ searchParams }: PageProps<"/dashboard
           <div className={styles.grid}>
             {courses.map((item) => (
               <label className={styles.card} key={item.id}>
-                <input type="checkbox" name="course_offering_id" value={item.id} defaultChecked={item.enrolled} disabled={item.enrolled} />
+                <input type="checkbox" name="course_offering_id" value={item.id} defaultChecked={item.enrolled} />
                 <span className={styles.cardBody}>
                   <span className={styles.cardTop}><strong>{item.course?.course_code}</strong><span>{item.enrolled ? "Already enrolled" : `Section ${item.section}`}</span></span>
                   <span className={styles.courseTitle}>{item.course?.title}</span>
