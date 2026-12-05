@@ -23,7 +23,8 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
     supabase.from("course_offerings")
       .select("id,section_name,program_code,cohort_year,instructor_name,course:department_courses!inner(course_code,title),term:academic_terms!inner(name,is_current)")
       .eq("term.is_current",true).order("section_name"),
-    supabase.from("class_attendance").select("student_id,status"),\n    supabase.from("department_admin_audit").select("id,actor_id,target_profile_id,action,details,created_at").order("created_at",{ascending:false}).limit(30),
+    supabase.from("class_attendance").select("student_id,status"),
+    supabase.from("department_admin_audit").select("id,actor_id,target_profile_id,action,details,created_at").order("created_at",{ascending:false}).limit(30),
   ]);
 
   const people = peopleResult.data ?? [];
@@ -32,8 +33,8 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
     ? await supabase.from("course_enrollments")
       .select("student_id,course_offering_id,offering:course_offerings!inner(id,section_name,program_code,course:department_courses!inner(course_code,title),term:academic_terms!inner(name))")
       .in("student_id",ids)
-    : { data: [] as any[] };
-  const enrollments = enrollmentResult.data ?? [];
+    : null;
+  const enrollments = enrollmentResult?.data ?? [];
   const attendance = new Map<string,{present:number;late:number;absent:number;excused:number}>();
   for (const mark of attendanceResult.data ?? []) {
     const currentCount = attendance.get(mark.student_id) ?? {present:0,late:0,absent:0,excused:0};
