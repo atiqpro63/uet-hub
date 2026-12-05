@@ -41,7 +41,7 @@ export async function createClassOffering(formData: FormData) {
   if (courseError || !course) redirect("/dashboard/admin?error=course");
 
   const { error: offeringError } = await supabase.from("course_offerings")
-    .upsert({ course_id: course.id, term_id: term.id, section_name: sectionName, program_code: programCode, cohort_year: cohortYear }, { onConflict: "course_id,term_id,section_name", ignoreDuplicates: true });
+    .upsert({ course_id: course.id, term_id: term.id, section_name: sectionName, program_code: programCode, cohort_year: cohortYear }, { onConflict: "course_id,term_id,section_name,program_code,cohort_year", ignoreDuplicates: true });
   if (offeringError) redirect("/dashboard/admin?error=offering");
 
   revalidatePath("/dashboard");
