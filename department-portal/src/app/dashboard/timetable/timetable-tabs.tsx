@@ -85,13 +85,14 @@ export default function TimetableTabs({ slots }: { slots: TimetableSlot[] }) {
           <div className="table-wrap">
             <table className="data-table">
               <thead>
-                <tr><th>Time</th><th>Course</th><th>Room</th><th>Instructor</th></tr>
+                <tr><th>Time</th><th>Course</th><th>Course Code</th><th>Instructor</th></tr>
               </thead>
               <tbody>
                 {daySlots.map((slot) => (
                   <tr key={slot.id}>
                     <td>{slot.starts_at.slice(0, 5)} – {slot.ends_at.slice(0, 5)}</td>
                     <td>{slot.course_name}</td>
+                    {/* Legacy timetable data stores the course identifier in the room column. */}
                     <td>{slot.room}</td>
                     <td>{slot.instructor}</td>
                   </tr>
