@@ -104,7 +104,7 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
               <input type="hidden" name="member_id" value={person.id}/>
               <label>Display name<input name="full_name" defaultValue={person.full_name} maxLength={120} required/></label>
               {(person.role === "student" || person.role === "cr" || person.role === "gr") && <label>Registration number<input name="registration_no" defaultValue={person.registration_no ?? ""} maxLength={20} required/></label> }
-              <label>Account status<select name="account_status" defaultValue={person.account_status}><option value="active">Active</option><option value="suspended">Suspended</option><option value="pending">Pending review</option></select></label>
+              {isOwner || !isProtected ? <label>Account status<select name="account_status" defaultValue={person.account_status}><option value="active">Active</option><option value="suspended">Suspended</option><option value="pending">Pending review</option></select></label> : <input type="hidden" name="account_status" value={person.account_status}/>}
               {isOwner && person.role !== "owner" ? <label>Role<select name="role" defaultValue={person.role}><option value="student">Student</option><option value="cr">CR</option><option value="gr">GR</option><option value="faculty">Faculty</option><option value="admin">Administrator</option></select></label> : <input type="hidden" name="role" value={person.role}/>}
               <button className="button button-primary" type="submit">Save member</button>
             </form>
