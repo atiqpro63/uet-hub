@@ -21,7 +21,7 @@ async function requireActiveUser() {
 
 export async function createClassSession(formData: FormData) {
   const { supabase, role } = await requireActiveUser();
-  if (!["faculty", "cr", "gr", "admin"].includes(role)) redirect("/dashboard/attendance?error=role");
+  if (!["faculty", "cr", "gr", "admin", "owner"].includes(role)) redirect("/dashboard/attendance?error=role");
 
   const offeringId = String(formData.get("course_offering_id") ?? "");
   const duration = Number(formData.get("duration_minutes") ?? "5");
