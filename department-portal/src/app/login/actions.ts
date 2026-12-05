@@ -22,6 +22,7 @@ function expectedStudentEmail(registrationNo: string) {
 }
 
 async function emailRedirect() {
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}/auth/callback?next=/dashboard`;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (siteUrl) return `${siteUrl.replace(/\/$/, "")}/auth/callback?next=/dashboard`;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}/auth/callback?next=/dashboard`;
