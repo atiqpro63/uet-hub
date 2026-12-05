@@ -21,9 +21,16 @@ export async function sendMemberInvite(formData: FormData) {
   const registrationNo = String(formData.get("registration_no") ?? "").trim().toUpperCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student","faculty","admin"].includes(requestedRole) || (requestedRole === "admin" && !isOwner)) redirect("/dashboard/admin/people?error=invite");
   if (requestedRole === "student") {
-    if (!/^20\d{2}-[A-Z]{2,3}-\d{3}$/.test(registrationNo)) redirect("/dashboard/admin/people?error=invite");
-    const {data: roster} = await supabase.from("department_roster").select("registration_no").eq("registration_no",registrationNo).eq("university_email",email).maybeSingle();
-    if (!roster) redirect("/dashboard/admin/people?error=invite");
+    const studentName = String(formData.get("student_name") ?? "").trim().replace(/\s+/g," ");
+    if (!/^20\d{2}-[A-Z]{2,3}-\d{3}$/.test(registrationNo) || studentName.length < 2 || studentName.length > 120 || !email.endsWith("@student.uet.edu.pk")) redirect("/dashboard/admin/people?error=invite");
+    const {data: roster} = await supabase.from("department_roster").select("registration_no,university_email").eq("registration_no",registrationNo).maybeSingle();
+    if (roster && roster.university_email !== email) redirect("/dashboard/admin/people?error=invite");
+    if (!roster) {
+      const {data: emailUse} = await supabase.from("department_roster").select("registration_no").eq("university_email",email).maybeSingle();
+      if (emailUse) redirect("/dashboard/admin/people?error=invite");
+      const {error: rosterError} = await supabase.from("department_roster").insert({registration_no,full_name:studentName,university_email:email,legacy_role:"Student"});
+      if (rosterError) redirect("/dashboard/admin/people?error=invite");
+    }
   }
   if (requestedRole === "faculty" && (!email.endsWith("@uet.edu.pk") || email.endsWith("@student.uet.edu.pk"))) redirect("/dashboard/admin/people?error=invite");
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://uet-hub-omega.vercel.app";
