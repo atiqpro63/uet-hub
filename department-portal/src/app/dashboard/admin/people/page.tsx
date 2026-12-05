@@ -59,7 +59,8 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
         <form action={sendMemberInvite} className="admin-setup-form">
           <label>Email address<input name="email" type="email" placeholder="name@uet.edu.pk" maxLength={254} required /></label>
           <label>Account type<select name="invite_role" defaultValue="student"><option value="student">Student</option><option value="faculty">Faculty</option>{isOwner && <option value="admin">Administrator</option>}</select></label>
-          <label>Student registration number<input name="registration_no" placeholder="2026-DS-308 (students only)" maxLength={20} /></label>
+          <label>Student full name<input name="student_name" placeholder="Full name (students only)" maxLength={120} /></label>
+          <label>Student registration number<input name="registration_no" placeholder="2026-CYS-001 (students only)" maxLength={20} /></label>
           <button className="button button-primary" type="submit">Send secure invite <span aria-hidden="true">→</span></button>
         </form>
       </article>
@@ -113,10 +114,7 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
           </article>
         );
       })}
-        <article className="course-panel">
-      <div className="course-panel-head"><div><span className="eyebrow">AUDIT HISTORY</span><h2>Recent department changes</h2><p>Account, course enrolment, and attendance edits are recorded for accountability.</p></div></div>
-      {auditResult.data?.length ? auditResult.data.map((event) => <div className="admin-request" key={event.id}><div className="admin-request-identity"><strong>{event.action}</strong><span>{event.target_profile_id ?? "Department-wide"} · {new Date(event.created_at).toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</span></div><small>{JSON.stringify(event.details)}</small></div>) : <p className="empty-inline">No changes recorded yet.</p>}
-    </article>
+        
       <article className="course-panel">
         <div className="course-panel-head"><div><span className="eyebrow">AUDIT HISTORY</span><h2>Recent department changes</h2><p>Account, course enrolment, and attendance edits are recorded for accountability.</p></div></div>
         {auditResult.data?.length ? auditResult.data.map((event) => <div className="admin-request" key={event.id}><div className="admin-request-identity"><strong>{event.action}</strong><span>{event.target_profile_id ?? "Department-wide"} · {new Date(event.created_at).toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</span></div><small>{JSON.stringify(event.details)}</small></div>) : <p className="empty-inline">No changes recorded yet.</p>}
