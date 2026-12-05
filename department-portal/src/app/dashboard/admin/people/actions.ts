@@ -19,7 +19,7 @@ export async function sendMemberInvite(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const requestedRole = String(formData.get("invite_role") ?? "student");
   const registrationNo = String(formData.get("registration_no") ?? "").trim().toUpperCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student","faculty","admin"].includes(requestedRole) || (requestedRole === "admin" && !isOwner)) redirect("/dashboard/admin/people?error=invite");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["student","faculty","admin"].includes(requestedRole)) redirect("/dashboard/admin/people?error=invite");
   if (requestedRole === "student") {
     const studentName = String(formData.get("student_name") ?? "").trim().replace(/\s+/g," ");
     if (!/^20\d{2}-[A-Z]{2,3}-\d{3}$/.test(registrationNo) || studentName.length < 2 || studentName.length > 120 || !email.endsWith("@student.uet.edu.pk")) redirect("/dashboard/admin/people?error=invite");
@@ -58,7 +58,8 @@ export async function updateDepartmentMember(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(memberId) || fullName.length < 2 || fullName.length > 120 || !["active","suspended","pending"].includes(status)) redirect("/dashboard/admin/people?error=member");
   if (memberId === userId && status !== "active") redirect("/dashboard/admin/people?error=self");
   const {data: target} = await supabase.from("department_profiles").select("id,role,email,account_status").eq("id",memberId).maybeSingle();
-  if (!target || (target.role !== requestedRole && !isOwner)) redirect("/dashboard/admin/people?error=role");
+  const canPromotePendingAdmin = !isOwner && requestedRole === "admin" && target?.account_status === "pending" && !["admin","owner"].includes(target.role);
+  if (!target || (target.role !== requestedRole && !isOwner && !canPromotePendingAdmin)) redirect("/dashboard/admin/people?error=role");
   if (["admin","owner"].includes(target.role) && !isOwner && status !== target.account_status) redirect("/dashboard/admin/people?error=role");
   const allowedRoles = ["student","cr","gr","faculty","admin","owner"];
   if (isOwner && !allowedRoles.includes(requestedRole)) redirect("/dashboard/admin/people?error=role");
@@ -69,7 +70,7 @@ export async function updateDepartmentMember(formData: FormData) {
     if (!roster) redirect("/dashboard/admin/people?error=member");
     update.registration_no = registrationNo;
   }
-  if (isOwner) update.role = requestedRole;
+  if (isOwner || canPromotePendingAdmin) update.role = requestedRole;
   const {error} = await supabase.from("department_profiles").update(update).eq("id",memberId);
   if (error) redirect("/dashboard/admin/people?error=member");
   revalidatePath("/dashboard"); revalidatePath("/dashboard/admin"); revalidatePath("/dashboard/admin/people");
