@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClassSession, saveSessionAttendance, submitAttendancePin } from "./actions";
+import AttendanceCourseGroups from "./attendance-course-groups";
 
 type Relation<T> = T | T[] | null;
 function one<T>(value: Relation<T>): T | null {
@@ -99,7 +100,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
 
   const { data: offerings } = await supabase
     .from("course_offerings")
-      .select("id, section_name, course:department_courses!inner(course_code, title)")
+      .select("id, course_id, program_code, section_name, course:department_courses!inner(course_code, title)")
     .order("section_name");
 
   const courseSections = await Promise.all((offerings ?? []).map(async (offering) => {
@@ -144,57 +145,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
       {params.saved === "1" && <p className="notice success-notice" role="status">Attendance saved for this session.</p>}
       {params.pin_saved === "1" && <p className="notice success-notice" role="status">Attendance recorded from the live class code.</p>}
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
-      {liveSessionsResult.data?.length ? <section className="live-session-area"><h2>Open attendance sessions for your class</h2><div className="live-session-grid">{liveSessionsResult.data.map((session) => {
-        const offering = one(session.offering);
-        const course = one(offering?.course);
-        return <article className="live-session-card" key={session.id}><span className="eyebrow">{course?.course_code} · SECTION {offering?.section_name}</span><h3>{course?.title}</h3><p>Closes {session.ends_at ? new Date(session.ends_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" }) : "soon"}</p><form action={submitAttendancePin} className="pin-submit-form"><input type="hidden" name="session_id" value={session.id} /><label htmlFor={`pin-${session.id}`}>Four-digit class code</label><input id={`pin-${session.id}`} name="passcode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} placeholder="0000" required /><button className="button button-primary" type="submit">Mark me present <span aria-hidden="true">→</span></button></form></article>;
-      })}</div></section> : null}
-
-      {courseSections.length ? courseSections.map((offering) => {
-        const course = one(offering.course);
-        return (
-          <article className="course-panel" key={offering.id}>
-            <div className="course-panel-head">
-              <div><span className="eyebrow">{course?.course_code} · SECTION {offering.section_name}</span><h2>{course?.title}</h2><p>{offering.roster.length} approved students on the roster</p></div>
-              <form action={createClassSession}>
-                <input type="hidden" name="course_offering_id" value={offering.id} />
-                <label className="session-duration-label">PIN valid<select name="duration_minutes" defaultValue="5"><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></label>
-                <button className="button button-primary" type="submit">Open PIN session <span aria-hidden="true">+</span></button>
-              </form>
-            </div>
-
-            <section className="class-attendance-summary">
-              <h3>Whole-class attendance summary <small>{offering.completedCount} completed class sessions</small></h3>
-              {offering.summary.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Student</th><th>Registration</th><th>Present / late</th><th>Absent</th><th>Excused</th><th>Not recorded</th></tr></thead><tbody>{offering.summary.map((row) => <tr key={row.id}><td>{row.name}</td><td>{row.registration}</td><td>{row.present + row.late} / {offering.completedCount}</td><td>{row.absent}</td><td>{row.excused}</td><td>{row.unmarked}</td></tr>)}</tbody></table></div> : <p className="empty-inline">The class roster has not been set up yet.</p>}
-            </section>
-
-            {offering.sessions.length ? offering.sessions.map((session) => {
-              const existingMarks = new Map(session.marks.map((mark) => [mark.student_id, mark.status]));
-              return (
-                <form action={saveSessionAttendance} className="session-form" key={session.id}>
-                  <div className="session-heading"><div><span className="eyebrow">CLASS SESSION</span><h3>{session.session_date}</h3></div><span className="session-count">{session.marks.length} marked</span></div>
-                  {session.livePin && <div className="live-pin-display"><span>SHARE THIS CLASS CODE</span><strong>{session.livePin.passcode}</strong><small>Valid until {new Date(session.livePin.expires_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })}</small></div>}
-                  <input type="hidden" name="session_id" value={session.id} />
-                  {offering.roster.length ? (
-                    <div className="roster-list">
-                      {offering.roster.map((entry) => {
-                        const student = one(entry.student);
-                        return <label className="roster-row" key={entry.student_id}>
-                          <span><strong>{student?.full_name ?? "Student"}</strong><small>{student?.registration_no ?? "Registration pending"}</small></span>
-                          <select name={`status:${entry.student_id}`} defaultValue={existingMarks.get(entry.student_id) ?? ""} required aria-label={`Attendance status for ${student?.full_name ?? "student"}`}>
-                            <option value="" disabled>Choose status</option><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option>
-                          </select>
-                        </label>;
-                      })}
-                    </div>
-                  ) : <p className="empty-inline">The administrator has not loaded the student roster for this section.</p>}
-                  {offering.roster.length > 0 && <button className="button button-primary save-attendance" type="submit">Save attendance <span aria-hidden="true">→</span></button>}
-                </form>
-              );
-            }) : <div className="empty-inline session-empty">No class session has been opened for this section today.</div>}
-          </article>
-        );
-      }) : <div className="empty-state"><span className="empty-icon">▦</span><h2>No assigned course sections</h2><p>When an administrator assigns your course sections and roster, attendance actions will appear here.</p></div>}
+      <AttendanceCourseGroups offerings={courseSections} />
     </section>
   );
 }
