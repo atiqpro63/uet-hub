@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 const idPattern = /^[0-9a-f-]{36}$/i;
-const staffRoles = ["faculty", "cr", "gr", "admin"];
+const staffRoles = ["faculty", "cr", "gr", "admin", "owner"];
 
 async function activeAccount() {
   const supabase = await createClient();

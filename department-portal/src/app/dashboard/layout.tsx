@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     ...(profile?.role === "student" || profile?.role === "cr" || profile?.role === "gr" ? [["Choose subjects", "/dashboard/enroll"]] : []),
     ["Updates", "/dashboard/updates"],
     ["Classwork", "/dashboard/learning"],
-    ...(profile?.role === "admin" ? [["Department admin", "/dashboard/admin"]] : []),
+    ...(["admin","owner"].includes(profile?.role ?? "") ? [["Department admin", "/dashboard/admin"], ["People & access", "/dashboard/admin/people"]] : []),
   ];
 
   return (

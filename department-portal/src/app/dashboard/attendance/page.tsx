@@ -31,7 +31,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
   if (profile?.account_status !== "active") return null;
 
   const flash = messageFor(typeof params.error === "string" ? params.error : undefined);
-  const isStaff = ["faculty", "cr", "gr", "admin"].includes(profile.role);
+  const isStaff = ["faculty", "cr", "gr", "admin", "owner"].includes(profile.role);
   const { data: enrollments } = await supabase.from("course_enrollments")
     .select("course_offering_id").eq("student_id", userId);
   const enrolledOfferingIds = (enrollments ?? []).map((entry) => entry.course_offering_id);
