@@ -65,7 +65,7 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
         </form>
       </article>
 
-      <div className="dashboard-header"><div><span className="eyebrow">DIRECTORY</span><h2>{people.length} department accounts</h2></div><p>Administrators can manage students and faculty. Only the owner can appoint or remove administrators.</p></div>
+      <div className="dashboard-header"><div><span className="eyebrow">DIRECTORY</span><h2>{people.length} department accounts</h2></div><p>Admins can manage student/faculty roles and appoint newly invited admins. The owner has additional authority over existing administrator accounts.</p></div>
       {people.map((person) => {
         const memberCourses = enrollments.filter((entry) => entry.student_id === person.id);
         const counts = attendance.get(person.id) ?? {present:0,late:0,absent:0,excused:0};
@@ -106,7 +106,7 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
               <label>Display name<input name="full_name" defaultValue={person.full_name} maxLength={120} required/></label>
               {(person.role === "student" || person.role === "cr" || person.role === "gr") && <label>Registration number<input name="registration_no" defaultValue={person.registration_no ?? ""} maxLength={20} required/></label> }
               {isOwner || !isProtected ? <label>Account status<select name="account_status" defaultValue={person.account_status}><option value="active">Active</option><option value="suspended">Suspended</option><option value="pending">Pending review</option></select></label> : <input type="hidden" name="account_status" value={person.account_status}/>}
-              {isOwner && person.role !== "owner" ? <label>Role<select name="role" defaultValue={person.role}><option value="student">Student</option><option value="cr">CR</option><option value="gr">GR</option><option value="faculty">Faculty</option><option value="admin">Administrator</option></select></label> : <input type="hidden" name="role" value={person.role}/>}
+              {person.role !== "owner" ? <label>Role<select name="role" defaultValue={person.role}><option value="student">Student</option><option value="cr">CR</option><option value="gr">GR</option><option value="faculty">Faculty</option><option value="admin">Administrator</option></select></label> : <input type="hidden" name="role" value={person.role}/>}
               <button className="button button-primary" type="submit">Save member</button>
             </form>
             {isProtected && !isOwner ? <p className="admin-footnote">Administrator accounts can only be suspended or reassigned by the owner.</p> : null}
