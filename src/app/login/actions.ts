@@ -19,7 +19,7 @@ function authRedirectUrl() {
 export async function sendSignInLink(_previous: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { message: "Enter a valid email address.", sent: false };
+    return { message: "Enter a valid university email address.", sent: false };
   }
 
   try {
@@ -50,7 +50,7 @@ export async function requestStudentAccess(_previous: RegistrationState, formDat
 
   if (fullName.length < 3 || fullName.length > 120 || !validRegistration || email !== expectedEmail) {
     return {
-      message: "Check your name, registration number, and university email. The email must match your registration number (for example, 2026-DS-308 uses 2026ds308@student.uet.edu.pk).",
+      message: "Enter your own full name, university registration number (format: 2026-XX-XXX), and the matching university student email (format: 2026xxxxx@student.uet.edu.pk).",
       sent: false,
     };
   }

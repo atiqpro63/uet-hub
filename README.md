@@ -36,8 +36,8 @@ the exact production `/auth/callback` URL, and the Vercel preview pattern
 
 Students can request an account with their university student email and
 registration number. The email must follow the UET student format derived from
-the registration number (for example, `2026-DS-308` maps to
-`2026ds308@student.uet.edu.pk`). Supabase sends a one-time verification link;
+the registration number (for example, `2026-XX-XXX` maps to
+`2026xxxxx@student.uet.edu.pk`). Supabase sends a one-time verification link;
 new accounts remain pending until a trusted administrator matches them against
 the imported class roster, chooses a role, and assigns a course section.
 Students cannot promote themselves or enroll themselves in courses.

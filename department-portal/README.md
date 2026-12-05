@@ -27,8 +27,8 @@ verified before approval. UET Hub does not ask for or store LMS passwords.
 ## Sign-in and student email format
 
 Sign-in uses one-time links sent to a UET mailbox. For a student registration
-number such as `2026-DS-308`, the current roster format expects
-`2026ds308@student.uet.edu.pk`. A different official email format must be
+number such as `2026-XX-XXX`, the current roster format expects
+`2026xxxxx@student.uet.edu.pk`. A different official email format must be
 recorded in a reviewed roster/schema update before that student can be approved.
 The app does not sign in as the LMS or reuse LMS credentials.
 
