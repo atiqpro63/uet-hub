@@ -371,3 +371,38 @@ h1 em, .section-heading h2 em { color: var(--green); font-family: var(--serif); 
   .dashboard-welcome-mark { display: none; }
   .dashboard-welcome h1 { font-size: 38px; }
 }
+
+
+/* Attendance layouts: keep staff controls usable on narrow screens. */
+.attendance-summary article { min-width: 0; }
+.attendance-summary strong { overflow-wrap: anywhere; }
+.course-panel-head > form { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: 8px; }
+.course-panel-head .session-duration-label { margin: 0; }
+.class-attendance-summary .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.session-form { min-width: 0; }
+.roster-row > span { min-width: 0; overflow-wrap: anywhere; }
+.roster-row select { flex: 0 0 120px; }
+@media (max-width: 760px) {
+  .attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .attendance-summary article { padding: 13px; }
+  .attendance-summary strong { font-size: 22px; }
+  .live-session-grid { grid-template-columns: 1fr; }
+  .course-panel { padding: 16px; }
+  .course-panel-head { align-items: stretch; flex-direction: column; gap: 14px; }
+  .course-panel-head > form { justify-content: flex-start; }
+  .course-panel-head > form .button { flex: 1 1 100%; }
+  .session-form { padding: 13px; }
+  .session-heading { align-items: flex-start; }
+  .roster-row { align-items: flex-start; gap: 9px; }
+  .roster-row select { flex-basis: 112px; max-width: 42%; }
+  .pin-submit-form { grid-template-columns: minmax(0, 1fr); }
+  .pin-submit-form label { grid-column: auto; }
+  .pin-submit-form .button { width: 100%; }
+  .live-pin-display strong { font-size: 27px; }
+}
+@media (max-width: 380px) {
+  .attendance-summary { grid-template-columns: 1fr 1fr; }
+  .attendance-summary strong { font-size: 19px; }
+  .roster-row { flex-direction: column; }
+  .roster-row select { width: 100%; max-width: none; flex-basis: auto; }
+}
