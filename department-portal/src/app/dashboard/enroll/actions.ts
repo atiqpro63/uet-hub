@@ -20,7 +20,8 @@ export async function saveCourseSelection(formData: FormData) {
   const cohortYear = Number(match[1]);
   const programCode = match[2];
   const selectedIds = [...new Set(formData.getAll("course_offering_id").map(String))];
-  if (!selectedIds.length || selectedIds.length > 30 || selectedIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
+  if (!selectedIds.length) redirect("/dashboard/enroll?saved=1");
+  if (selectedIds.length > 30 || selectedIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
     redirect("/dashboard/enroll?error=save");
   }
 
