@@ -55,10 +55,10 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
       {params.course === "1" && <p className="notice success-notice" role="status">Course enrolment updated. Attendance history was preserved.</p>}
       {errorText && <p className="notice error-notice" role="alert">{errorText}</p>}
       <article className="course-panel">
-        <div className="course-panel-head"><div><span className="eyebrow">NEW ACCOUNT</span><h2>Invite a student, faculty member{isOwner ? ", or admin" : ""}</h2><p>UET Hub sends a one-time secure sign-in link. Students must match the saved roster. Faculty must use an official UET email. The account stays pending until approved.</p></div></div>
+        <div className="course-panel-head"><div><span className="eyebrow">NEW ACCOUNT</span><h2>Invite a student, faculty member, or admin</h2><p>UET Hub sends a one-time secure sign-in link. Students must match the saved roster. Faculty must use an official UET email. The account stays pending until approved.</p></div></div>
         <form action={sendMemberInvite} className="admin-setup-form">
           <label>Email address<input name="email" type="email" placeholder="name@uet.edu.pk" maxLength={254} required /></label>
-          <label>Account type<select name="invite_role" defaultValue="student"><option value="student">Student</option><option value="faculty">Faculty</option>{isOwner && <option value="admin">Administrator</option>}</select></label>
+          <label>Account type<select name="invite_role" defaultValue="student"><option value="student">Student</option><option value="faculty">Faculty</option><option value="admin">Administrator</option></select></label>
           <label>Student full name<input name="student_name" placeholder="Full name (students only)" maxLength={120} /></label>
           <label>Student registration number<input name="registration_no" placeholder="2026-CYS-001 (students only)" maxLength={20} /></label>
           <button className="button button-primary" type="submit">Send secure invite <span aria-hidden="true">→</span></button>
