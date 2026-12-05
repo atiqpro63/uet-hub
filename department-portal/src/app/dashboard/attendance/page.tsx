@@ -46,16 +46,22 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
         .select("id").in("course_offering_id", enrolledOfferingIds)
         .not("ends_at", "is", null).lte("ends_at", new Date().toISOString()) : Promise.resolve({ data: [] }),
       supabase.from("class_attendance")
-        .select("id, status, marked_at, session:class_sessions!inner(session_date, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title)))")
+        .select("id, status, marked_at, session:class_sessions!inner(id, session_date, ends_at, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title)))")
         .eq("student_id", userId).order("marked_at", { ascending: false }),
     ]);
-    const summary = (records ?? []).reduce((counts, record) => {
+    const completedSessionIds = new Set((sessions ?? []).map((session) => session.id));
+    const completedRecords = (records ?? []).filter((record) => {
+      const session = one(record.session);
+      return Boolean(session?.ends_at && new Date(session.ends_at).getTime() <= Date.now()
+        && completedSessionIds.has(session.id));
+    });
+    const summary = completedRecords.reduce((counts, record) => {
       counts[record.status] = (counts[record.status] ?? 0) + 1;
       return counts;
     }, {} as Record<string, number>);
-    const completedCount = sessions?.length ?? 0;
+    const completedCount = completedSessionIds.size;
     const attended = (summary.present ?? 0) + (summary.late ?? 0);
-    const unmarked = Math.max(0, completedCount - (records?.length ?? 0));
+    const unmarked = Math.max(0, completedCount - completedRecords.length);
 
     return (
       <section className="dashboard-page">
