@@ -10,13 +10,13 @@ export function SignInForm() {
   return (
     <form action={formAction}>
       <label htmlFor="login_email">UET university email</label>
-      <input id="login_email" name="email" type="email" placeholder="2026ds308@student.uet.edu.pk" autoComplete="email" maxLength={254} required />
+      <input id="login_email" name="email" type="email" placeholder="2026dsxxx@student.uet.edu.pk" autoComplete="email" maxLength={254} required />
       <button className="button button-primary" type="submit" disabled={isPending}>
         {isPending ? "Sending link…" : "Email me a sign-in link"}
         <span aria-hidden="true">→</span>
       </button>
       {state.message && <p className={`auth-message${state.sent ? "" : " auth-error"}`} role={state.sent ? "status" : "alert"}>{state.message}</p>}
-      <p className="auth-help">Use your university mailbox. UET Hub never asks for your LMS password.</p>
+      <p className="auth-help">Use the same university email address you registered and were approved with. UET Hub never asks for your LMS password.</p>
     </form>
   );
 }
