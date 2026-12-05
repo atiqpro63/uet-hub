@@ -141,3 +141,13 @@
     padding-top: 17px;
   }
 }
+
+.tabs { gap: 7px; padding: 7px; border: 1px solid #e1e9df; border-radius: 12px; background: #edf3eb; }
+.tab { min-height: 48px; border-radius: 8px; }
+.activeTab, .activeTab:hover { margin-bottom: 0; border-color: #d7e5d7; border-radius: 8px; background: #fffefa; box-shadow: 0 4px 12px rgba(28,57,39,.07); }
+.activeTab::before { top: auto; bottom: 0; height: 3px; border-radius: 3px; }
+.panel { padding-top: 25px; }
+.panelHeading { margin-bottom: 16px; }
+.panelHeading h2 { font-size: 28px; }
+.dayOff { border-radius: 12px; background: linear-gradient(145deg, #fbfcf9, #f2f7ef); }
+@media (max-width:560px) { .tabs { margin-right: -18px; border-radius: 10px 0 0 10px; } .tab { min-width: 90px; } }
