@@ -13,7 +13,7 @@ export function RegistrationForm() {
       <input id="full_name" name="full_name" autoComplete="name" minLength={3} maxLength={120} required />
 
       <label htmlFor="registration_no">Registration number</label>
-      <input id="registration_no" name="registration_no" placeholder="2026-XX-XXX" autoCapitalize="characters" pattern="20[0-9]{2}-[A-Za-z]{2,3}-[0-9]{3}" title="Enter your actual registration number in the format 2026-XX-123" required />
+      <input id="registration_no" name="registration_no" placeholder="2026-XX-XXX" autoCapitalize="characters" pattern="20[0-9]{2}-[A-Za-z]{2,3}-[0-9]{3}" title="Enter your actual university registration number, e.g. 2026-XX-123" required />
 
       <label htmlFor="registration_email">Student UET email</label>
       <input id="registration_email" name="email" type="email" placeholder="2026xxxxx@student.uet.edu.pk" autoComplete="email" maxLength={254} required />
