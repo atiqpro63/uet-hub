@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { approveDepartmentMember, assignFaculty, createClassOffering } from "./actions";
+import { approveDepartmentMember, assignFaculty, configureOffering, createClassOffering } from "./actions";
 
 type Relation<T> = T | T[] | null;
 function one<T>(value: Relation<T>): T | null {
@@ -17,6 +17,7 @@ function errorMessage(error: string | undefined) {
   if (error === "representative") return "That course already has a different CR or GR assigned.";
   if (error === "staff-email") return "Verify the staff member's exact name and official @uet.edu.pk address.";
   if (error === "faculty") return "The faculty assignment could not be saved. Check the selected account and section.";
+  if (error === "program") return "Choose a valid program and admission year for this class.";
   return null;
 }
 
@@ -36,7 +37,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
       .eq("account_status", "pending").order("created_at", { ascending: true }),
     supabase.from("department_roster").select("registration_no, legacy_role"),
     supabase.from("course_offerings")
-      .select("id, section_name, faculty_id, course:department_courses!inner(course_code, title), term:academic_terms!inner(name)")
+      .select("id, section_name, faculty_id, program_code, cohort_year, course:department_courses!inner(course_code, title), term:academic_terms!inner(name)")
       .order("section_name"),
     supabase.from("department_profiles").select("id, full_name, email")
       .eq("role", "faculty").eq("account_status", "active").order("full_name"),
@@ -48,12 +49,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
     <section className="dashboard-page">
       <div className="dashboard-header">
         <div><span className="eyebrow"><span className="eyebrow-dot" /> DEPARTMENT ADMIN</span><h1>Manage department access.</h1></div>
-        <p>Set up course sections, verify account requests, assign faculty, and appoint each section’s CR/GR. University LMS registration remains the official course record.</p>
+        <p>Set up course sections and their program/cohort, verify account requests, assign faculty, and appoint CR/GRs. Students choose their own subjects after their first sign-in.</p>
       </div>
       {params.created === "1" && <p className="notice success-notice" role="status">Course section saved.</p>}
-      {params.approved === "student" && <p className="notice success-notice" role="status">Student or representative approved and enrolled in the section.</p>}
+      {params.approved === "student" && <p className="notice success-notice" role="status">Student approved. They will choose their own subjects after signing in.</p>}
       {params.approved === "faculty" && <p className="notice success-notice" role="status">Faculty account approved. Assign them to a course section below.</p>}
       {params.faculty === "1" && <p className="notice success-notice" role="status">Faculty assignment saved.</p>}
+      {params.mapped === "1" && <p className="notice success-notice" role="status">Class mapping saved. Matching students can now see this subject in their selection page.</p>}
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
 
       <article className="course-panel">
@@ -65,7 +67,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
           <label>Course code<input name="course_code" placeholder="CS101" maxLength={20} required /></label>
           <label>Course title<input name="course_title" placeholder="Course title" maxLength={120} required /></label>
           <label>Credit hours<input name="credit_hours" type="number" min="0.5" max="6" step="0.5" defaultValue="3" required /></label>
-          <label>Section name<input name="section_name" placeholder="DS-2026" maxLength={20} required /></label>
+          <label>Program<select name="program_code" required defaultValue=""><option value="" disabled>Choose program</option><option value="DS">DS</option><option value="CYS">CYS</option></select></label>
+          <label>Admission year<input name="cohort_year" type="number" min="2000" max="2099" placeholder="2026" required /></label>
+          <label>Section name<input name="section_name" placeholder="A" maxLength={20} required /></label>
           <button className="button button-primary" type="submit">Save course section <span aria-hidden="true">→</span></button>
         </form>
       </article>
@@ -85,7 +89,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
       </article>
 
       <article className="course-panel">
-        <div className="course-panel-head"><div><span className="eyebrow">STUDENT ACCESS</span><h2>Review student and CR/GR requests</h2><p>Verify each student against the department roster and student email. Only after verification, add them to the correct section and choose a role.</p></div></div>
+        <div className="course-panel-head"><div><span className="eyebrow">STUDENT ACCESS</span><h2>Review student and CR/GR requests</h2><p>Verify each student against the department roster and student email. Approved students choose all their own subjects after sign-in. Select a course only when appointing a CR or GR.</p></div></div>
         {(pendingResult.data ?? []).filter((member) => !member.email?.toLowerCase().endsWith("@uet.edu.pk") || member.email.toLowerCase().endsWith("@student.uet.edu.pk")).length === 0 ? (
           <p className="empty-inline">No pending student requests.</p>
         ) : (pendingResult.data ?? []).filter((member) => !member.email?.toLowerCase().endsWith("@uet.edu.pk") || member.email.toLowerCase().endsWith("@student.uet.edu.pk")).map((student) => {
@@ -93,16 +97,30 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
           return <form action={approveDepartmentMember} className="admin-request" key={student.id}>
             <input type="hidden" name="student_id" value={student.id} />
             <div className="admin-request-identity"><strong>{student.full_name}</strong><span>{student.email}</span><span>{student.registration_no ?? "Does not match the saved roster"}{matchRole ? ` · Previous roster role: ${matchRole}` : ""}</span></div>
-            <label>Course section<select name="course_offering_id" required defaultValue=""><option value="" disabled>Choose section</option>{(offeringsResult.data ?? []).map((entry) => {
+            <label>Representative course (CR/GR only)<select name="course_offering_id" defaultValue=""><option value="">Not needed for a regular student</option>{(offeringsResult.data ?? []).map((entry) => {
               const course = one(entry.course); const term = one(entry.term);
               return <option key={entry.id} value={entry.id}>{course?.course_code} · {entry.section_name} · {term?.name}</option>;
             })}</select></label>
             <label>Portal role<select name="role" defaultValue="student"><option value="student">Student</option><option value="cr">CR</option><option value="gr">GR</option></select></label>
-            <button className="button button-primary" type="submit" disabled={!matchRole || !offeringsResult.data?.length}>Approve and enroll <span aria-hidden="true">→</span></button>
+            <button className="button button-primary" type="submit" disabled={!matchRole}>Approve account <span aria-hidden="true">→</span></button>
           </form>;
         })}
-        {!offeringsResult.data?.length && <p className="notice error-notice" role="note">Create at least one course section before approving student requests.</p>}
+        
         <p className="admin-footnote">Students use one-time email links. UET Hub never uses or stores LMS passwords. A student must match the saved roster to be activated.</p>
+      </article>
+
+      <article className="course-panel">
+        <div className="course-panel-head"><div><span className="eyebrow">CLASS MAPPING</span><h2>Match each section to its class</h2><p>Students are matched by the program and admission year in their registration number. Set these values for every subject so DS students never see CYS subjects and cohorts stay separate.</p></div></div>
+        {(offeringsResult.data ?? []).map((entry) => {
+          const course = one(entry.course); const term = one(entry.term);
+          return <form action={configureOffering} className="admin-request" key={`class-${entry.id}`}>
+            <input type="hidden" name="course_offering_id" value={entry.id} />
+            <strong>{course?.course_code} · {course?.title} · Section {entry.section_name} · {term?.name}</strong>
+            <label>Program<select name="program_code" defaultValue={entry.program_code ?? ""} required><option value="" disabled>Choose program</option><option value="DS">DS</option><option value="CYS">CYS</option></select></label>
+            <label>Admission year<input name="cohort_year" type="number" min="2000" max="2099" defaultValue={entry.cohort_year ?? ""} required /></label>
+            <button className="button button-primary" type="submit">Save class mapping <span aria-hidden="true">→</span></button>
+          </form>;
+        })}
       </article>
 
       <article className="course-panel">

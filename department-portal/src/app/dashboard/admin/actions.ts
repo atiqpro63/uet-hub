@@ -24,7 +24,9 @@ export async function createClassOffering(formData: FormData) {
   const courseTitle = String(formData.get("course_title") ?? "").trim();
   const creditHours = Number(formData.get("credit_hours"));
   const sectionName = String(formData.get("section_name") ?? "").trim().toUpperCase();
-  if (!termName || termName.length > 80 || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn < startsOn || !/^[A-Z0-9-]{2,20}$/.test(courseCode) || !courseTitle || courseTitle.length > 120 || !Number.isFinite(creditHours) || creditHours < 0.5 || creditHours > 6 || !sectionName || sectionName.length > 20) {
+  const programCode = String(formData.get("program_code") ?? "").trim().toUpperCase();
+  const cohortYear = Number(formData.get("cohort_year"));
+  if (!termName || termName.length > 80 || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsOn) || endsOn < startsOn || !/^[A-Z0-9-]{2,20}$/.test(courseCode) || !courseTitle || courseTitle.length > 120 || !Number.isFinite(creditHours) || creditHours < 0.5 || creditHours > 6 || !sectionName || sectionName.length > 20 || !["DS", "CYS"].includes(programCode) || !Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2099) {
     redirect("/dashboard/admin?error=course");
   }
 
@@ -39,13 +41,14 @@ export async function createClassOffering(formData: FormData) {
   if (courseError || !course) redirect("/dashboard/admin?error=course");
 
   const { error: offeringError } = await supabase.from("course_offerings")
-    .upsert({ course_id: course.id, term_id: term.id, section_name: sectionName }, { onConflict: "course_id,term_id,section_name", ignoreDuplicates: true });
+    .upsert({ course_id: course.id, term_id: term.id, section_name: sectionName, program_code: programCode, cohort_year: cohortYear }, { onConflict: "course_id,term_id,section_name", ignoreDuplicates: true });
   if (offeringError) redirect("/dashboard/admin?error=offering");
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard/attendance");
   revalidatePath("/dashboard/timetable");
+  revalidatePath("/dashboard/enroll");
   redirect("/dashboard/admin?created=1");
 }
 
@@ -77,7 +80,7 @@ export async function approveDepartmentMember(formData: FormData) {
     redirect("/dashboard/admin?approved=faculty");
   }
 
-  if (!pending.registration_no || !/^[0-9a-f-]{36}$/i.test(offeringId)) redirect("/dashboard/admin?error=roster");
+  if (!pending.registration_no) redirect("/dashboard/admin?error=roster");
   const { data: rosterMatch } = await supabase.from("department_roster")
     .select("registration_no")
     .eq("registration_no", pending.registration_no)
@@ -85,20 +88,18 @@ export async function approveDepartmentMember(formData: FormData) {
     .maybeSingle();
   if (!rosterMatch) redirect("/dashboard/admin?error=roster");
 
-  const { data: offering } = await supabase.from("course_offerings")
-    .select("id, cr_id, gr_id").eq("id", offeringId).maybeSingle();
-  if (!offering) redirect("/dashboard/admin?error=offering");
-
-  const representativeField = requestedRole === "cr" ? "cr_id" : requestedRole === "gr" ? "gr_id" : null;
-  const assignedRepresentative = representativeField ? offering[representativeField] : null;
-  if (assignedRepresentative && assignedRepresentative !== memberId) redirect("/dashboard/admin?error=representative");
-
-  const { error: enrollmentError } = await supabase.from("course_enrollments")
-    .upsert({ course_offering_id: offeringId, student_id: memberId }, { onConflict: "course_offering_id,student_id" });
-  if (enrollmentError) redirect("/dashboard/admin?error=enrollment");
-
   if (requestedRole === "cr" || requestedRole === "gr") {
+    if (!/^[0-9a-f-]{36}$/i.test(offeringId)) redirect("/dashboard/admin?error=offering");
+    const { data: offering } = await supabase.from("course_offerings")
+      .select("id, cr_id, gr_id").eq("id", offeringId).maybeSingle();
+    if (!offering) redirect("/dashboard/admin?error=offering");
     const representativeField = requestedRole === "cr" ? "cr_id" : "gr_id";
+    const assignedRepresentative = offering[representativeField];
+    if (assignedRepresentative && assignedRepresentative !== memberId) redirect("/dashboard/admin?error=representative");
+
+    const { error: enrollmentError } = await supabase.from("course_enrollments")
+      .upsert({ course_offering_id: offeringId, student_id: memberId }, { onConflict: "course_offering_id,student_id" });
+    if (enrollmentError) redirect("/dashboard/admin?error=enrollment");
     const { error: assignmentError } = await supabase.from("course_offerings")
       .update({ [representativeField]: memberId }).eq("id", offeringId);
     if (assignmentError) redirect("/dashboard/admin?error=representative");
@@ -113,6 +114,24 @@ export async function approveDepartmentMember(formData: FormData) {
   revalidatePath("/dashboard/attendance");
   revalidatePath("/dashboard/timetable");
   redirect("/dashboard/admin?approved=student");
+}
+
+
+export async function configureOffering(formData: FormData) {
+  const { supabase } = await requireAdministrator();
+  const offeringId = String(formData.get("course_offering_id") ?? "");
+  const programCode = String(formData.get("program_code") ?? "").trim().toUpperCase();
+  const cohortYear = Number(formData.get("cohort_year"));
+  if (!/^[0-9a-f-]{36}$/i.test(offeringId) || !["DS", "CYS"].includes(programCode)
+    || !Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2099) {
+    redirect("/dashboard/admin?error=program");
+  }
+  const { error } = await supabase.from("course_offerings")
+    .update({ program_code: programCode, cohort_year: cohortYear }).eq("id", offeringId);
+  if (error) redirect("/dashboard/admin?error=program");
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/enroll");
+  redirect("/dashboard/admin?mapped=1");
 }
 
 export async function assignFaculty(formData: FormData) {

@@ -1,0 +1,16 @@
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.card { display:flex; align-items:flex-start; gap:14px; min-width:0; padding:20px; border:1px solid var(--line); border-radius:8px; background:#fffefa; cursor:pointer; }
+.card:has(input:checked) { border-color:#8ab99b; background:#f4faf5; }
+.card input { width:18px; height:18px; margin:3px 0 0; accent-color:var(--green); flex:0 0 auto; }
+.card input:disabled { opacity:.7; }
+.cardBody { display:grid; gap:12px; width:100%; min-width:0; }
+.cardTop,.detail { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.cardTop strong { color:var(--green); font-size:12px; letter-spacing:.08em; }
+.cardTop > span { color:#688071; font-size:10px; text-align:right; }
+.courseTitle { font-family:var(--serif); font-size:21px; line-height:1.25; }
+.detail { padding-top:9px; border-top:1px solid #edf0eb; font-size:11px; }
+.detail > span { color:#78837c; }
+.detail strong { text-align:right; font-weight:600; }
+.submitRow { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:22px; padding:18px 0; }
+.submitRow p { max-width:480px; margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
+@media(max-width:760px){.grid{grid-template-columns:1fr}.submitRow{align-items:stretch; flex-direction:column}.submitRow button{width:100%}}
