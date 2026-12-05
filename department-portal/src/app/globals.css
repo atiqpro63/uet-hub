@@ -548,3 +548,39 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Attendance course grouping: one course with a program-specific section selector. */
+.attendance-course-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.85rem;
+  justify-content: flex-end;
+}
+.attendance-course-controls > form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.attendance-course-controls .session-duration-label {
+  min-width: 145px;
+}
+.attendance-course-groups {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (max-width: 760px) {
+  .attendance-course-controls,
+  .attendance-course-controls > form {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .attendance-course-controls > label,
+  .attendance-course-controls > form > label,
+  .attendance-course-controls > form > button {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
