@@ -36,6 +36,9 @@ security definer
 set search_path = ''
 as $function$
 begin
+  -- Database migrations and trusted SQL maintenance run without an authenticated JWT.
+  if (select auth.uid()) is null then return new; end if;
+
   if new.role is distinct from old.role and not private.is_owner() then
     raise exception 'Only the owner can change account roles';
   end if;
@@ -143,3 +146,93 @@ where dc.course_code = 'PAK-STD-TBD'
   and at.name = 'Fall 26'
   and at.is_current = true
 on conflict (course_id, term_id, section_name, program_code, cohort_year) do nothing;
+
+
+create or replace function private.can_manage_offering(target_offering uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select private.is_active_member()
+    and (select auth.uid()) is not null
+    and exists (
+      select 1 from public.course_offerings o
+      where o.id = target_offering
+        and (
+          o.faculty_id = (select auth.uid())
+          or o.cr_id = (select auth.uid())
+          or o.gr_id = (select auth.uid())
+          or private.is_admin_or_owner()
+        )
+    )
+$function$;
+
+create or replace function private.can_view_profile(target_profile uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select target_profile = (select auth.uid())
+    or private.is_admin_or_owner()
+    or exists (
+      select 1 from public.course_enrollments e
+      where e.student_id = target_profile
+        and private.can_manage_offering(e.course_offering_id)
+    )
+$function$;
+
+drop policy if exists attendance_read_self_or_course_staff on public.class_attendance;
+create policy attendance_read_self_or_course_staff on public.class_attendance
+for select to authenticated
+using (
+  private.is_active_member()
+  and (
+    student_id = (select auth.uid())
+    or exists (
+      select 1 from public.class_sessions s
+      where s.id = class_attendance.session_id
+        and private.can_manage_offering(s.course_offering_id)
+    )
+    or private.is_admin_or_owner()
+  )
+);
+
+drop policy if exists sessions_read_assigned_members on public.class_sessions;
+create policy sessions_read_assigned_members on public.class_sessions
+for select to authenticated
+using (
+  private.is_active_member()
+  and (
+    private.can_manage_offering(course_offering_id)
+    or private.is_enrolled(course_offering_id, (select auth.uid()))
+    or private.is_admin_or_owner()
+  )
+);
+
+drop policy if exists enrollments_read_self_or_course_staff on public.course_enrollments;
+create policy enrollments_read_self_or_course_staff on public.course_enrollments
+for select to authenticated
+using (
+  private.is_active_member()
+  and (
+    student_id = (select auth.uid())
+    or private.can_manage_offering(course_offering_id)
+    or private.is_admin_or_owner()
+  )
+);
+
+drop policy if exists offerings_read_assigned_members on public.course_offerings;
+create policy offerings_read_assigned_members on public.course_offerings
+for select to authenticated
+using (
+  private.is_active_member()
+  and (
+    private.can_manage_offering(id)
+    or private.is_enrolled(id, (select auth.uid()))
+    or private.is_admin_or_owner()
+  )
+);
