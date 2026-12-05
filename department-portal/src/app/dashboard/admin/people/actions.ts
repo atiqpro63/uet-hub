@@ -55,7 +55,7 @@ export async function updateDepartmentMember(formData: FormData) {
   if (isOwner && !allowedRoles.includes(requestedRole)) redirect("/dashboard/admin/people?error=role");
   const update: Record<string,string> = {full_name:fullName,account_status:status};
   if (["student","cr","gr"].includes(target.role)) {
-    if (!/^20\\d{2}-[A-Z]{2,3}-\\d{3}$/.test(registrationNo)) redirect("/dashboard/admin/people?error=member");
+    if (!/^20\d{2}-[A-Z]{2,3}-\d{3}$/.test(registrationNo)) redirect("/dashboard/admin/people?error=member");
     const {data: roster} = await supabase.from("department_roster").select("registration_no").eq("registration_no",registrationNo).eq("university_email",target.email ?? "").maybeSingle();
     if (!roster) redirect("/dashboard/admin/people?error=member");
     update.registration_no = registrationNo;
