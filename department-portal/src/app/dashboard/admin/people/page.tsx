@@ -5,7 +5,8 @@ import { addStudentCourse, removeStudentCourse, sendMemberInvite, updateDepartme
 type Relation<T> = T | T[] | null;
 function one<T>(value: Relation<T>): T | null { return Array.isArray(value) ? value[0] ?? null : value; }
 
-export default async function PeopleManagementPage() {
+export default async function PeopleManagementPage({ searchParams }: PageProps<"/dashboard/admin/people">) {
+  const params = await searchParams;
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = typeof auth?.claims?.sub === "string" ? auth.claims.sub : null;
@@ -15,14 +16,14 @@ export default async function PeopleManagementPage() {
   const isOwner = current?.role === "owner";
   if (!["admin","owner"].includes(current?.role ?? "") || current?.account_status !== "active") redirect("/dashboard");
 
-  const [peopleResult, offeringsResult, attendanceResult] = await Promise.all([
+  const [peopleResult, offeringsResult, attendanceResult, auditResult] = await Promise.all([
     supabase.from("department_profiles")
       .select("id,email,registration_no,full_name,role,account_status,created_at")
       .order("role").order("full_name"),
     supabase.from("course_offerings")
       .select("id,section_name,program_code,cohort_year,instructor_name,course:department_courses!inner(course_code,title),term:academic_terms!inner(name,is_current)")
       .eq("term.is_current",true).order("section_name"),
-    supabase.from("class_attendance").select("student_id,status"),
+    supabase.from("class_attendance").select("student_id,status"),\n    supabase.from("department_admin_audit").select("id,actor_id,target_profile_id,action,details,created_at").order("created_at",{ascending:false}).limit(30),
   ]);
 
   const people = peopleResult.data ?? [];
@@ -40,7 +41,7 @@ export default async function PeopleManagementPage() {
     attendance.set(mark.student_id,currentCount);
   }
   const offerings = offeringsResult.data ?? [];
-  const flash = (value: string | undefined) => value === "invite" ? "A secure sign-in link was sent." : value === "saved" ? "Member details updated." : value === "course" ? "Course assignment updated." : null;
+  const errorText = params.error === "invite" ? "The invite could not be sent. Check the email, student roster match, and account type." : params.error === "member" ? "Member details could not be saved." : params.error === "role" ? "Only the owner can change administrator roles." : params.error === "self" ? "You cannot suspend your own account." : params.error === "course" ? "Course assignment failed. Check that the student and class program/cohort match." : null;
 
   return (
     <section className="dashboard-page">
@@ -48,7 +49,10 @@ export default async function PeopleManagementPage() {
         <div><span className="eyebrow"><span className="eyebrow-dot" /> PEOPLE & ACCESS</span><h1>Manage your department.</h1></div>
         <p>Review every account, see each student’s current courses and attendance totals, update access, and maintain course enrolments.</p>
       </div>
-      {flash(typeof (await Promise.resolve("")) === "string" ? undefined : undefined)}
+      {params.invited === "1" && <p className="notice success-notice" role="status">A secure sign-in link was sent. The new account will appear here after the recipient verifies it.</p>}
+      {params.saved === "1" && <p className="notice success-notice" role="status">Member details updated.</p>}
+      {params.course === "1" && <p className="notice success-notice" role="status">Course enrolment updated. Attendance history was preserved.</p>}
+      {errorText && <p className="notice error-notice" role="alert">{errorText}</p>}
       <article className="course-panel">
         <div className="course-panel-head"><div><span className="eyebrow">NEW ACCOUNT</span><h2>Invite a student, faculty member{isOwner ? ", or admin" : ""}</h2><p>UET Hub sends a one-time secure sign-in link. Students must match the saved roster. Faculty must use an official UET email. The account stays pending until approved.</p></div></div>
         <form action={sendMemberInvite} className="admin-setup-form">
@@ -98,11 +102,12 @@ export default async function PeopleManagementPage() {
             <form action={updateDepartmentMember} className="admin-request">
               <input type="hidden" name="member_id" value={person.id}/>
               <label>Display name<input name="full_name" defaultValue={person.full_name} maxLength={120} required/></label>
+              {(person.role === "student" || person.role === "cr" || person.role === "gr") && <label>Registration number<input name="registration_no" defaultValue={person.registration_no ?? ""} maxLength={20} required/></label> }
               <label>Account status<select name="account_status" defaultValue={person.account_status}><option value="active">Active</option><option value="suspended">Suspended</option><option value="pending">Pending review</option></select></label>
               {isOwner && person.role !== "owner" ? <label>Role<select name="role" defaultValue={person.role}><option value="student">Student</option><option value="cr">CR</option><option value="gr">GR</option><option value="faculty">Faculty</option><option value="admin">Administrator</option></select></label> : <input type="hidden" name="role" value={person.role}/>}
               <button className="button button-primary" type="submit">Save member</button>
             </form>
-            {isProtected && !isOwner && !isOwner ? <p className="admin-footnote">Administrator accounts can only be changed by the owner.</p> : null}
+            {isProtected && !isOwner ? <p className="admin-footnote">Administrator accounts can only be suspended or reassigned by the owner.</p> : null}
             {person.role === "student" && <p className="admin-footnote">To review or correct individual class marks, use the Attendance page. Changes there are recorded in the attendance audit log.</p>}
           </article>
         );
