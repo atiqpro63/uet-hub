@@ -55,6 +55,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
       {params.approved === "student" && <p className="notice success-notice" role="status">Student approved. They will choose their own subjects after signing in.</p>}
       {params.approved === "faculty" && <p className="notice success-notice" role="status">Faculty account approved. Assign them to a course section below.</p>}
       {params.faculty === "1" && <p className="notice success-notice" role="status">Faculty assignment saved.</p>}
+      {params.mapped === "1" && <p className="notice success-notice" role="status">Class mapping saved. Matching students can now see this subject in their selection page.</p>}
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
 
       <article className="course-panel">
