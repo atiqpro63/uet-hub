@@ -9,7 +9,7 @@ export default async function TimetablePage() {
 
   const { data: slots } = await supabase
     .from("class_timetable_slots")
-    .select("id, day_of_week, starts_at, ends_at, course_name, room, instructor")
+    .select("id, day_of_week, starts_at, ends_at, course_name, course_code, room, instructor")
     .order("day_of_week")
     .order("starts_at");
 
