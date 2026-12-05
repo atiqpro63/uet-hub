@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import DashboardNavigation from "./dashboard-navigation";
 
 // This authenticated shell reads the user's cookies and profile at request time.
 export const instant = false;
@@ -34,9 +35,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
         {profile?.account_status === "active" ? (
-          <nav className="topnav dashboard-nav" aria-label="Department portal">
-            {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
-          </nav>
+          <DashboardNavigation items={navigation.map(([label, href]) => ({ label, href }))} />
         ) : <span className="access-note">DEPARTMENT PORTAL</span>}
         <form action="/auth/sign-out" method="post" className="signout-form">
           <button type="submit">Sign out ↗</button>
