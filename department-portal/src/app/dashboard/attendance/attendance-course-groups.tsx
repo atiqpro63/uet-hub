@@ -57,7 +57,7 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
   }
 
   return (
-    <div className="attendance-course-groups">
+    <div className="attendance-course-groups">\n      <div className="attendance-export-toolbar"><a className="button button-secondary" href="/dashboard/attendance/export">Download semester Excel</a><span>One worksheet per course section</span></div>
       {Array.from(grouped.entries()).map(([courseId, group]) => {
         const course = one(group.course);
         const selectedId = selectedByCourse[courseId] ?? group.offerings[0]?.id;
