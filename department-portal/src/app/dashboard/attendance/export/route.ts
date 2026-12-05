@@ -8,11 +8,6 @@ function one<T>(value: Relation<T>): T | null {
 function xml(value: unknown) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
-function columnName(index: number) {
-  let value = "";
-  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) value = String.fromCharCode(65 + ((n - 1) % 26)) + value;
-  return value;
-}
 function cell(value: unknown, index: number, type: "String" | "Number" = "String") {
   const safe = type === "Number" && Number.isFinite(Number(value)) ? String(value) : xml(value);
   return `<Cell><Data ss:Type="${type}">${safe}</Data></Cell>`;
