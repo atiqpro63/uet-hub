@@ -117,6 +117,10 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
       <div className="course-panel-head"><div><span className="eyebrow">AUDIT HISTORY</span><h2>Recent department changes</h2><p>Account, course enrolment, and attendance edits are recorded for accountability.</p></div></div>
       {auditResult.data?.length ? auditResult.data.map((event) => <div className="admin-request" key={event.id}><div className="admin-request-identity"><strong>{event.action}</strong><span>{event.target_profile_id ?? "Department-wide"} · {new Date(event.created_at).toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</span></div><small>{JSON.stringify(event.details)}</small></div>) : <p className="empty-inline">No changes recorded yet.</p>}
     </article>
+      <article className="course-panel">
+        <div className="course-panel-head"><div><span className="eyebrow">AUDIT HISTORY</span><h2>Recent department changes</h2><p>Account, course enrolment, and attendance edits are recorded for accountability.</p></div></div>
+        {auditResult.data?.length ? auditResult.data.map((event) => <div className="admin-request" key={event.id}><div className="admin-request-identity"><strong>{event.action}</strong><span>{event.target_profile_id ?? "Department-wide"} · {new Date(event.created_at).toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</span></div><small>{JSON.stringify(event.details)}</small></div>) : <p className="empty-inline">No changes recorded yet.</p>}
+      </article>
     </section>
   );
 }
