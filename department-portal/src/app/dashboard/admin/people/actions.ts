@@ -15,7 +15,7 @@ async function requireManager() {
 }
 
 export async function sendMemberInvite(formData: FormData) {
-  const {supabase,isOwner} = await requireManager();
+  const {supabase} = await requireManager();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const requestedRole = String(formData.get("invite_role") ?? "student");
   const registrationNo = String(formData.get("registration_no") ?? "").trim().toUpperCase();
