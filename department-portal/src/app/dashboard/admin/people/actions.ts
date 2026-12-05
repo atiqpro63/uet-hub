@@ -28,7 +28,7 @@ export async function sendMemberInvite(formData: FormData) {
     if (!roster) {
       const {data: emailUse} = await supabase.from("department_roster").select("registration_no").eq("university_email",email).maybeSingle();
       if (emailUse) redirect("/dashboard/admin/people?error=invite");
-      const {error: rosterError} = await supabase.from("department_roster").insert({registration_no,full_name:studentName,university_email:email,legacy_role:"Student"});
+      const {error: rosterError} = await supabase.from("department_roster").insert({registration_no:registrationNo,full_name:studentName,university_email:email,legacy_role:"Student"});
       if (rosterError) redirect("/dashboard/admin/people?error=invite");
     }
   }
