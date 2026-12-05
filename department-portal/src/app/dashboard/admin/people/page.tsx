@@ -65,7 +65,7 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
         </form>
       </article>
 
-      <div className="dashboard-header"><div><span className="eyebrow">DIRECTORY</span><h2>{people.length} department accounts</h2></div><p>Admins can manage student/faculty roles and appoint newly invited admins. The owner has additional authority over existing administrator accounts.</p></div>
+      <div className="dashboard-header"><div><span className="eyebrow">DIRECTORY</span><h2>{people.length} department accounts</h2></div><p>{isOwner ? "Owner controls include appointing, changing, and suspending administrator accounts." : "Admins can manage student/faculty roles and appoint newly invited admin accounts. Existing administrators remain owner-controlled."}</p></div>
       {people.map((person) => {
         const memberCourses = enrollments.filter((entry) => entry.student_id === person.id);
         const counts = attendance.get(person.id) ?? {present:0,late:0,absent:0,excused:0};
