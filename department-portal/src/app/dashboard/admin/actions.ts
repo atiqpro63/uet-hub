@@ -11,7 +11,7 @@ async function requireAdministrator() {
   if (!userId) redirect("/login");
   const { data: profile } = await supabase.from("department_profiles")
     .select("role, account_status").eq("id", userId).maybeSingle();
-  if (!["admin","owner"].includes(profile?.role ?? "") || profile.account_status !== "active") redirect("/dashboard");
+  if (!profile || !["admin","owner"].includes(profile.role) || profile.account_status !== "active") redirect("/dashboard");
   return { supabase, userId };
 }
 
