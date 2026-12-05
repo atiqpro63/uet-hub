@@ -109,32 +109,49 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         <p className="admin-footnote">Students use one-time email links. UET Hub never uses or stores LMS passwords. A student must match the saved roster to be activated.</p>
       </article>
 
-      <article className="course-panel">
-        <div className="course-panel-head"><div><span className="eyebrow">CLASS MAPPING</span><h2>Match each section to its class</h2><p>Students are matched by the program and admission year in their registration number. Set these values for every subject so DS students never see CYS subjects and cohorts stay separate.</p></div></div>
-        {(offeringsResult.data ?? []).map((entry) => {
+      {(() => {
+        const grouped = new Map<string, typeof offeringsResult.data>();
+        for (const entry of offeringsResult.data ?? []) {
           const course = one(entry.course); const term = one(entry.term);
-          return <form action={configureOffering} className="admin-request" key={`class-${entry.id}`}>
-            <input type="hidden" name="course_offering_id" value={entry.id} />
-            <strong>{course?.course_code} · {course?.title} · Section {entry.section_name} · {term?.name}</strong>
-            <label>Program<select name="program_code" defaultValue={entry.program_code ?? ""} required><option value="" disabled>Choose program</option><option value="DS">DS</option><option value="CYS">CYS</option></select></label>
-            <label>Admission year<input name="cohort_year" type="number" min="2000" max="2099" defaultValue={entry.cohort_year ?? ""} required /></label>
-            <button className="button button-primary" type="submit">Save class mapping <span aria-hidden="true">→</span></button>
-          </form>;
-        })}
-      </article>
-
-      <article className="course-panel">
-        <div className="course-panel-head"><div><span className="eyebrow">TEACHING ASSIGNMENTS</span><h2>Assign faculty to course sections</h2><p>Only approved faculty accounts appear in this list. Assignments determine which course records the instructor can manage.</p></div></div>
-        {!offeringsResult.data?.length ? <p className="empty-inline">Create course sections first.</p> : offeringsResult.data.map((entry) => {
-          const course = one(entry.course); const term = one(entry.term);
-          return <form action={assignFaculty} className="admin-request" key={`assign-${entry.id}`}>
-            <input type="hidden" name="course_offering_id" value={entry.id} />
-            <strong>{course?.course_code} · {entry.section_name} · {term?.name}</strong>
-            <label>Faculty<select name="faculty_id" defaultValue={entry.faculty_id ?? ""}><option value="">Unassigned</option>{(facultyResult.data ?? []).map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.full_name} · {faculty.email}</option>)}</select></label>
-            <button className="button button-primary" type="submit">Save assignment <span aria-hidden="true">→</span></button>
-          </form>;
-        })}
-      </article>
+          const key = [course?.course_code, entry.section_name, term?.name].join("|");
+          grouped.set(key, [...(grouped.get(key) ?? []), entry]);
+        }
+        const courseGroups = [...grouped.values()];
+        return <>
+          <article className="course-panel">
+            <div className="course-panel-head"><div><span className="eyebrow">CLASS MAPPING</span><h2>Assign each course to a class</h2><p>Each course section appears once. Choose DS, CYS, or both; the student groups remain separate in the database.</p></div></div>
+            {courseGroups.map((group) => {
+              const entry = group[0]; const course = one(entry.course); const term = one(entry.term);
+              const programs = new Set(group.map((item) => item.program_code));
+              const current = programs.has("DS") && programs.has("CYS") ? "BOTH" : programs.has("CYS") ? "CYS" : "DS";
+              return <form action={configureOffering} className="admin-request" key={`class-${entry.id}`}>
+                {group.map((item) => <input key={item.id} type="hidden" name="course_offering_id" value={item.id} />)}
+                <strong>{course?.course_code} · {course?.title} · Section {entry.section_name} · {term?.name}</strong>
+                <label>Class<select name="program_code" defaultValue={current} required><option value="DS">DS</option><option value="CYS">CYS</option><option value="BOTH">Both DS and CYS</option></select></label>
+                <label>Admission year<input name="cohort_year" type="number" min="2000" max="2099" defaultValue={entry.cohort_year ?? 2026} required /></label>
+                <button className="button button-primary" type="submit">Save class mapping <span aria-hidden="true">→</span></button>
+              </form>;
+            })}
+          </article>
+          <article className="course-panel">
+            <div className="course-panel-head"><div><span className="eyebrow">TEACHING ASSIGNMENTS</span><h2>Assign faculty by class</h2><p>Choose a faculty member and specify whether they teach DS, CYS, or both for this course section.</p></div></div>
+            {!courseGroups.length ? <p className="empty-inline">Create course sections first.</p> : courseGroups.map((group) => {
+              const entry = group[0]; const course = one(entry.course); const term = one(entry.term);
+              const facultyIds = new Set(group.map((item) => item.faculty_id).filter(Boolean));
+              const currentFaculty = facultyIds.size === 1 ? [...facultyIds][0] : "";
+              const programs = new Set(group.map((item) => item.program_code));
+              const currentScope = programs.has("DS") && programs.has("CYS") ? "BOTH" : programs.has("CYS") ? "CYS" : "DS";
+              return <form action={assignFaculty} className="admin-request" key={`faculty-${entry.id}`}>
+                {group.map((item) => <input key={item.id} type="hidden" name="course_offering_id" value={item.id} />)}
+                <strong>{course?.course_code} · Section {entry.section_name} · {term?.name}</strong>
+                <label>Faculty<select name="faculty_id" defaultValue={currentFaculty}><option value="">Unassigned</option>{(facultyResult.data ?? []).map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.full_name} · {faculty.email}</option>)}</select></label>
+                <label>Teaching class<select name="program_scope" defaultValue={currentScope}><option value="DS">DS only</option><option value="CYS">CYS only</option><option value="BOTH">Both DS and CYS</option></select></label>
+                <button className="button button-primary" type="submit">Save faculty assignment <span aria-hidden="true">→</span></button>
+              </form>;
+            })}
+          </article>
+        </>;
+      })()}
     </section>
   );
 }
