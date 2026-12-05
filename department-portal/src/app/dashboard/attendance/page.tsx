@@ -145,12 +145,6 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
       {params.saved === "1" && <p className="notice success-notice" role="status">Attendance saved for this session.</p>}
       {params.pin_saved === "1" && <p className="notice success-notice" role="status">Attendance recorded from the live class code.</p>}
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
-      {liveSessionsResult.data?.length ? <section className="live-session-area"><h2>Open attendance sessions for your class</h2><div className="live-session-grid">{liveSessionsResult.data.map((session) => {
-        const offering = one(session.offering);
-        const course = one(offering?.course);
-        return <article className="live-session-card" key={session.id}><span className="eyebrow">{course?.course_code} · SECTION {offering?.section_name}</span><h3>{course?.title}</h3><p>Closes {session.ends_at ? new Date(session.ends_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" }) : "soon"}</p><form action={submitAttendancePin} className="pin-submit-form"><input type="hidden" name="session_id" value={session.id} /><label htmlFor={`pin-${session.id}`}>Four-digit class code</label><input id={`pin-${session.id}`} name="passcode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} placeholder="0000" required /><button className="button button-primary" type="submit">Mark me present <span aria-hidden="true">→</span></button></form></article>;
-      })}</div></section> : null}
-
       <AttendanceCourseGroups offerings={courseSections} />
     </section>
   );
