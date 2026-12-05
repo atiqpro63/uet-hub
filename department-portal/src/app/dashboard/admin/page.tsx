@@ -110,7 +110,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
       </article>
 
       {(() => {
-        const grouped = new Map<string, typeof offeringsResult.data>();
+        const grouped = new Map<string, NonNullable<typeof offeringsResult.data>>();
         for (const entry of offeringsResult.data ?? []) {
           const course = one(entry.course); const term = one(entry.term);
           const key = [course?.course_code, entry.section_name, term?.name].join("|");
