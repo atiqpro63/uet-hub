@@ -33,7 +33,9 @@ export async function sendMemberInvite(formData: FormData) {
     }
   }
   if (requestedRole === "faculty" && (!email.endsWith("@uet.edu.pk") || email.endsWith("@student.uet.edu.pk"))) redirect("/dashboard/admin/people?error=invite");
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://uet-hub-omega.vercel.app";
+  const siteUrl = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : process.env.NEXT_PUBLIC_SITE_URL ?? "https://uet-hub-omega.vercel.app";
   const {error} = await supabase.auth.signInWithOtp({
     email,
     options: {
