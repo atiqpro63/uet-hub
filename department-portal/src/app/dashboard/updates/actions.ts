@@ -14,7 +14,7 @@ export async function createAnnouncement(formData: FormData) {
 
   const { data: profile } = await supabase.from("department_profiles")
     .select("role, account_status").eq("id", userId).maybeSingle();
-  if (profile?.account_status !== "active" || !["admin", "faculty", "cr", "gr"].includes(profile.role)) {
+  if (profile?.account_status !== "active" || !["admin", "owner", "faculty", "cr", "gr"].includes(profile.role)) {
     redirect("/dashboard/updates?error=role");
   }
 
