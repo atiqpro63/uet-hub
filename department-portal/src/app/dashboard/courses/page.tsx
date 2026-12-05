@@ -21,10 +21,20 @@ export default async function CoursesPage() {
   const userId = typeof auth?.claims?.sub === "string" ? auth.claims.sub : null;
   if (!userId) return null;
 
-  const { data } = await supabase
-    .from("course_offerings")
+  const { data: profile } = await supabase.from("department_profiles")
+    .select("role").eq("id", userId).maybeSingle();
+  const isStudent = ["student", "cr", "gr"].includes(profile?.role ?? "");
+  const { data: enrollments } = isStudent
+    ? await supabase.from("course_enrollments").select("course_offering_id").eq("student_id", userId)
+    : { data: null };
+  const enrolledIds = (enrollments ?? []).map((entry) => entry.course_offering_id);
+
+  const query = supabase.from("course_offerings")
     .select("id, section_name, instructor_name, term:academic_terms(name), course:department_courses!inner(course_code, title)")
     .order("section_name");
+  const { data } = isStudent
+    ? enrolledIds.length ? await query.in("id", enrolledIds) : { data: [] }
+    : await query;
 
   const courses = ((data ?? []) as unknown as CourseRow[]).map((row) => ({
     id: row.id,
