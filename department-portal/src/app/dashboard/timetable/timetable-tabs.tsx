@@ -94,7 +94,7 @@ export default function TimetableTabs({ slots }: { slots: TimetableSlot[] }) {
                     <td>{slot.starts_at.slice(0, 5)} – {slot.ends_at.slice(0, 5)}</td>
                     <td>{slot.course_name}</td>
                     <td><span className="course-code">{slot.course_code}</span></td>
-                    <td>{slot.room || "—"}</td>
+                    <td>{slot.room && slot.room !== slot.course_code ? slot.room : "—"}</td>
                     <td>{slot.instructor}</td>
                   </tr>
                 ))}
