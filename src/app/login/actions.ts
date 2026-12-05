@@ -18,7 +18,7 @@ function authRedirectUrl() {
 
 export async function sendSignInLink(_previous: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { message: "Enter a valid university email address.", sent: false };
   }
 
@@ -42,10 +42,10 @@ export async function sendSignInLink(_previous: SignInState, formData: FormData)
 }
 
 export async function requestStudentAccess(_previous: RegistrationState, formData: FormData): Promise<RegistrationState> {
-  const fullName = String(formData.get("full_name") ?? "").trim().replace(/\\s+/g, " ");
+  const fullName = String(formData.get("full_name") ?? "").trim().replace(/\s+/g, " ");
   const registrationNo = String(formData.get("registration_no") ?? "").trim().toUpperCase();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const validRegistration = /^\\d{4}-[A-Z]{2,3}-\\d{3}$/.test(registrationNo);
+  const validRegistration = /^\d{4}-[A-Z]{2,3}-\d{3}$/.test(registrationNo);
   const expectedEmail = `${registrationNo.replaceAll("-", "").toLowerCase()}@student.uet.edu.pk`;
 
   if (fullName.length < 3 || fullName.length > 120 || !validRegistration || email !== expectedEmail) {
