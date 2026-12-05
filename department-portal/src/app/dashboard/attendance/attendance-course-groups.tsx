@@ -35,7 +35,7 @@ type Offering = {
   course_id: string;
   program_code: string | null;
   section_name: string;
-  course: { course_code: string; title: string } | null;
+  course: Relation<{ course_code: string; title: string }>;
   roster: RosterEntry[];
   sessions: Session[];
   summary: SummaryRow[];
@@ -59,6 +59,7 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
   return (
     <div className="attendance-course-groups">
       {Array.from(grouped.entries()).map(([courseId, group]) => {
+        const course = one(group.course);
         const selectedId = selectedByCourse[courseId] ?? group.offerings[0]?.id;
         const offering = group.offerings.find((item) => item.id === selectedId) ?? group.offerings[0];
         if (!offering) return null;
@@ -67,8 +68,8 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
           <article className="course-panel" key={courseId}>
             <div className="course-panel-head">
               <div>
-                <span className="eyebrow">{group.course?.course_code}</span>
-                <h2>{group.course?.title}</h2>
+                <span className="eyebrow">{course?.course_code}</span>
+                <h2>{course?.title}</h2>
                 <p>{offering.roster.length} approved students · {offering.program_code ?? "Program"} section</p>
               </div>
               <div className="attendance-course-controls">
@@ -77,7 +78,7 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
                   <select
                     value={offering.id}
                     onChange={(event) => setSelectedByCourse((current) => ({ ...current, [courseId]: event.target.value }))}
-                    aria-label={`Select program section for ${group.course?.title ?? "course"}`}
+                    aria-label={`Select program section for ${course?.title ?? "course"}`}
                   >
                     {group.offerings.map((option) => (
                       <option value={option.id} key={option.id}>
