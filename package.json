@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:auth": "node --experimental-strip-types --test tests/auth-validation.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

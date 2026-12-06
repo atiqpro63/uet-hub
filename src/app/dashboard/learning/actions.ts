@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 const idPattern = /^[0-9a-f-]{36}$/i;
-const staffRoles = ["faculty", "cr", "gr", "admin"];
+const staffRoles = ["faculty", "cr", "gr", "admin", "owner"];
 
 async function activeAccount() {
   const supabase = await createClient();
@@ -72,7 +72,7 @@ export async function submitAssignment(formData: FormData) {
 
 export async function gradeAssignment(formData: FormData) {
   const { supabase, userId, role } = await activeAccount();
-  if (!['faculty', 'admin'].includes(role)) redirect("/dashboard/learning?error=role");
+  if (!['faculty', 'admin', 'owner'].includes(role)) redirect("/dashboard/learning?error=role");
   const submissionId = String(formData.get("submission_id") ?? "");
   const score = Number(formData.get("score"));
   const outOf = Number(formData.get("out_of"));
