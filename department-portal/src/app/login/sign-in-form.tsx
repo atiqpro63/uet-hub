@@ -9,7 +9,7 @@ export function SignInForm() {
   const [state, formAction, isPending] = useActionState(sendSignInLink, initialState);
   return (
     <form action={formAction}>
-      <label htmlFor="login_email">UET university email</label>
+      <label htmlFor="login_email">Account email</label>
       <input id="login_email" name="email" type="email" placeholder="2026xxxxx@student.uet.edu.pk" autoComplete="email" maxLength={254} required />
       <button className="button button-primary" type="submit" disabled={isPending}>
         {isPending ? "Sending link…" : "Email me a sign-in link"}

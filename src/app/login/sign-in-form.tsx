@@ -10,7 +10,7 @@ export function SignInForm() {
 
   return (
     <form action={formAction}>
-      <label htmlFor="email">University email</label>
+      <label htmlFor="email">Account email</label>
       <input id="email" name="email" type="email" autoComplete="email" placeholder="2026xxxxx@student.uet.edu.pk" required />
       <button className="button button-primary" type="submit" disabled={isPending}>
         {isPending ? "Sending link…" : "Email me a sign-in link"}

@@ -15,7 +15,7 @@ export function RegistrationForm() {
       <label htmlFor="registration_no">Registration number</label>
       <input id="registration_no" name="registration_no" placeholder="2026-XX-XXX" autoCapitalize="characters" pattern="(20[0-9]{2}-[A-Za-z]{2,3}-[0-9]{3}|[dD][sS]308308)" title="Enter your university registration number" required />
 
-      <label htmlFor="registration_email">Student UET email</label>
+      <label htmlFor="registration_email">Email for your secure link</label>
       <input id="registration_email" name="email" type="email" placeholder="2026xxxxx@student.uet.edu.pk" autoComplete="email" maxLength={254} required />
 
       <p className="auth-help">Students: use your own university email address generated from your registration number. Owner: enter DS308308 and use the existing Owner account email. We’ll send a one-time link to your inbox. Do not enter your LMS password.</p>
