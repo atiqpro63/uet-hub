@@ -22,7 +22,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     ["Timetable", "/dashboard/timetable"],
     ["Updates", "/dashboard/updates"],
     ["Classwork", "/dashboard/learning"],
-    ...(profile?.role === "admin" ? [["Class setup", "/dashboard/admin"]] : []),
+    ...(profile?.role === "admin" || profile?.role === "owner" ? [["Class setup", "/dashboard/admin"]] : []),
   ];
 
   return (
