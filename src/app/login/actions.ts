@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { cleanRegistration, isValidRegistrationRequest, shouldCreateUserForRegistration } from "@/lib/auth-validation";
+import { cleanRegistration, isAllowedSignInEmail, isValidRegistrationRequest, shouldCreateUserForRegistration } from "@/lib/auth-validation";
 
 export type SignInState = { message: string; sent: boolean };
 export type RegistrationState = { message: string; sent: boolean };
@@ -19,7 +19,7 @@ function authRedirectUrl() {
 
 export async function sendSignInLink(_previous: SignInState, formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isAllowedSignInEmail(email)) {
     return { message: "Enter a valid university email address.", sent: false };
   }
 
