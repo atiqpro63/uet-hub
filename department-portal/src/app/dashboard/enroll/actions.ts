@@ -15,7 +15,7 @@ export async function saveCourseSelection(formData: FormData) {
     .eq("id", userId).maybeSingle();
   if (profile?.account_status !== "active" || !["student", "cr", "gr"].includes(profile.role)) redirect("/dashboard");
 
-  const match = profile.registration_no?.match(/^(20\d{2})-([A-Z]{2,3})-\d{3}$/);
+  const match = profile.registration_no?.match(/^(20\d{2})-(DS)-\d{3}$/);
   if (!match) redirect("/dashboard/enroll?error=save");
   const cohortYear = Number(match[1]);
   const programCode = match[2];
@@ -28,7 +28,7 @@ export async function saveCourseSelection(formData: FormData) {
   const { data: eligible } = await supabase.from("course_offerings")
     .select("id, term:academic_terms!inner(is_current)")
     .in("id", selectedIds)
-    .eq("program_code", programCode)
+    .eq("program_code", "DS")
     .eq("cohort_year", cohortYear)
     .eq("term.is_current", true);
   if (!eligible || eligible.length !== selectedIds.length) redirect("/dashboard/enroll?error=save");
