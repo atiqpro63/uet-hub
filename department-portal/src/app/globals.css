@@ -584,3 +584,54 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     width: 100%;
   }
 }
+
+
+/* Professional navy-and-teal theme */
+:root {
+  --ink: #172b43;
+  --muted: #61748a;
+  --green: #1f5278;
+  --green-dark: #173b59;
+  --mint: #e4eff6;
+  --paper: #f4f7fb;
+  --line: #dce5ee;
+  --surface: #ffffff;
+  --surface-soft: #f8fafc;
+  --shadow-soft: 0 12px 34px rgba(23, 59, 89, .07);
+}
+
+body { background: var(--paper); color: var(--ink); }
+.brand-mark { box-shadow: 0 5px 12px rgba(31, 82, 120, .18); }
+.eyebrow-dot { background: #16858a; box-shadow: 0 0 0 4px rgba(22, 133, 138, .12); }
+.visual-glow { background: radial-gradient(circle, #d9eaf4 0%, #e9f1f7 47%, #f4f7fb 73%, transparent 74%); }
+.orbit { border-color: #c9dbe8; }
+.orbit-two { border-color: #d8e5ee; }
+.button-primary { background: linear-gradient(135deg, #245d86, #173b59); box-shadow: 0 7px 18px rgba(31, 82, 120, .18); }
+.button-primary:hover { background: linear-gradient(135deg, #1c4b70, #12324d); }
+.dashboard-nav a[aria-current="page"] { color: var(--green-dark); border-bottom-color: #16858a; }
+.mobile-nav-toggle { color: var(--green-dark); }
+.mobile-dashboard-nav a[aria-current="page"] { background: #e8f1f7; color: var(--green-dark); }
+.dashboard-welcome { border-color: #d4e2ed; background: linear-gradient(112deg, #eaf2f8 0%, #f7f9fc 58%, #e3edf5 100%); }
+.dashboard-welcome-mark { border-color: #c3d8e7; color: var(--green); }
+.dashboard-action-tile:hover { border-color: #afc9dc; box-shadow: 0 15px 34px rgba(23, 59, 89, .10); }
+.dashboard-stat { border-color: #d7e5ef; background: #edf4f8; }
+.dashboard-stat strong { color: var(--green-dark); }
+.admin-setup-form input:focus, .admin-setup-form select:focus,
+.admin-request select:focus, .learning-form input:focus,
+.learning-form textarea:focus, .learning-submit-form input:focus,
+.learning-submit-form textarea:focus, .grade-form input:focus,
+.grade-form textarea:focus, .roster-row select:focus,
+.pin-submit-form input:focus, .auth-card input:focus {
+  border-color: #4e89ad;
+  box-shadow: 0 0 0 3px rgba(31, 82, 120, .13);
+}
+.data-table th { background: #edf3f7; color: #536b80; }
+.data-table tbody tr:hover { background: #f5f9fc; }
+.attendance-summary article::after { background: #16858a; }
+.live-session-card { border-color: #d5e5eb; background: linear-gradient(145deg, #eef6f7, #fff); }
+.empty-state { background: linear-gradient(145deg, #fff, #f1f6f9); }
+.empty-icon { background: #e4eff6; }
+.success-notice { border-color: #cfe5df; background: #edf7f4; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline-color: rgba(22, 133, 138, .38);
+}

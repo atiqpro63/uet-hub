@@ -151,3 +151,15 @@
 .panelHeading h2 { font-size: 28px; }
 .dayOff { border-radius: 12px; background: linear-gradient(145deg, #fbfcf9, #f2f7ef); }
 @media (max-width:560px) { .tabs { margin-right: -18px; border-radius: 10px 0 0 10px; } .tab { min-width: 90px; } }
+
+
+/* Navy-and-teal timetable tab accents */
+.tabs { border-color: #dce5ee; background: #eaf1f6; }
+.tab { color: #63768a; }
+.tab:hover { background: #e2edf4; color: #173b59; }
+.tab:focus-visible { outline-color: rgba(31, 82, 120, .35); }
+.activeTab, .activeTab:hover { border-color: #d4e2ed; background: #fff; color: #173b59; box-shadow: 0 4px 12px rgba(23,59,89,.08); }
+.activeTab::before { background: #16858a; }
+.count { background: #e9eff4; color: #61748a; }
+.activeTab .count { background: #dcebf3; color: #173b59; }
+.dayOff { border-color: #cbdbe6; background: linear-gradient(145deg, #fff, #f1f6f9); }
