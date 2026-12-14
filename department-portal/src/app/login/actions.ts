@@ -40,12 +40,16 @@ export async function sendSignInLink(_previous: AuthFormState, formData: FormDat
 export async function requestStudentAccess(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const fullName = String(formData.get("full_name") ?? "").trim().replace(/\s+/g, " ");
   const registrationNo = cleanRegistration(String(formData.get("registration_no") ?? ""));
+  const classSection = String(formData.get("class_section") ?? "").trim();
   const email = cleanEmail(String(formData.get("email") ?? ""));
   if (fullName.length < 3 || fullName.length > 120) {
     return { message: "Enter your full name and actual registration number in the format 2026-XX-XXX.", sent: false };
   }
+  if (classSection !== "DS-26 (Fall)") {
+    return { message: "Choose the DS-26 (Fall) class section.", sent: false };
+  }
   if (!isValidRegistrationRequest(registrationNo, email)) {
-    return { message: "Student accounts need a roster-format registration number and its matching UET student email. The Owner sign-in uses the existing Owner account email.", sent: false };
+    return { message: "Student accounts need a matching DS registration number and UET student email. The Owner sign-in uses the existing Owner account email.", sent: false };
   }
 
   try {
@@ -56,7 +60,7 @@ export async function requestStudentAccess(_previous: AuthFormState, formData: F
       options: {
         shouldCreateUser,
         emailRedirectTo: await emailRedirect(),
-        ...(shouldCreateUser ? { data: { full_name: fullName, registration_no: registrationNo } } : {}),
+        ...(shouldCreateUser ? { data: { full_name: fullName, registration_no: registrationNo, class_section: classSection } } : {}),
       },
     });
     if (error) return { message: "We could not send the access link. Check the email and registration number, then try again.", sent: false };
