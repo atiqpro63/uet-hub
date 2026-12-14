@@ -22,8 +22,8 @@ export default async function LoginPage() {
       </header>
       <section className="auth-page">
         <div className="auth-copy">
-          <span className="eyebrow"><span className="eyebrow-dot" /> DEPARTMENT ACCESS</span>
-          <h1>Welcome back<br />to your <em>department.</em></h1>
+          <span className="eyebrow"><span className="eyebrow-dot" /> DS CLASS ACCESS</span>
+          <h1>Welcome back<br />to your <em>DS class.</em></h1>
           <p>Sign in with your verified UET email. Students request access with their registration number; an administrator approves students, CR/GRs, and faculty before protected information is available.</p>
         </div>
         <div className="auth-stack">
@@ -34,7 +34,7 @@ export default async function LoginPage() {
           </div>
           <div className="auth-card registration-card">
             <h2>First time here?</h2>
-            <p>Request a student account with your UET email and registration number. Department staff verify your roster before approving access.</p>
+            <p>Request access for the first-semester Data Science class using your DS registration number and matching UET student email. The class roster is verified before approval.</p>
             <RegistrationForm />
           </div>
         </div>
