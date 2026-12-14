@@ -13,7 +13,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
 
   const { data: profile } = await supabase
     .from("department_profiles")
-    .select("full_name, role, account_status, registration_no")
+    .select("full_name, role, account_status, registration_no, class_section")
     .eq("id", userId)
     .maybeSingle();
 
@@ -51,7 +51,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         <div className="portal-identity">
           <span>{profile?.full_name}</span>
           <span className="identity-role">{profile.role}</span>
-          <span className="identity-role">Data Science · Semester 1</span>
+          <span className="identity-role">{profile?.class_section ?? "DS-26 (Fall)"}</span>
         </div>
       ) : profile?.account_status === "active" ? (
         <section className="dashboard-page">
