@@ -21,7 +21,25 @@ export default async function DashboardPage() {
 
   const courseCount = offerings?.length ?? 0;
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "there";
-
+  const ownAttendance = profile?.registration_no && ["student", "cr", "gr"].includes(profile.role)
+    ? await supabase.from("imported_class_attendance")
+      .select("course_offering_id, status, offering:course_offerings!inner(course:department_courses!inner(course_code, title))")
+      .eq("registration_no", profile.registration_no)
+    : { data: [] };
+  const attendanceByCourse = new Map<string, { code: string; title: string; present: number; absent: number }>();
+  for (const record of ownAttendance.data ?? []) {
+    const offering = Array.isArray(record.offering) ? record.offering[0] : record.offering;
+    const course = Array.isArray(offering?.course) ? offering.course[0] : offering?.course;
+    const counts = attendanceByCourse.get(record.course_offering_id) ?? {
+      code: course?.course_code ?? "Course", title: course?.title ?? "Class attendance", present: 0, absent: 0,
+    };
+    if (record.status === "present") counts.present += 1;
+    if (record.status === "absent") counts.absent += 1;
+    attendanceByCourse.set(record.course_offering_id, counts);
+  }
+  const attendanceWarnings = Array.from(attendanceByCourse.values()).filter((item) =>
+    item.present + item.absent > 0 && item.present / (item.present + item.absent) < 0.75
+  );
   return (
     <section className="dashboard-page dashboard-overview">
       <div className="dashboard-welcome">
@@ -32,6 +50,17 @@ export default async function DashboardPage() {
         </div>
         <div className="dashboard-welcome-mark" aria-hidden="true">U</div>
       </div>
+
+      {attendanceWarnings.length > 0 && (
+        <section className="attendance-warning-list" aria-labelledby="attendance-warning-title">
+          <div className="notice error-notice" role="alert">
+            <strong id="attendance-warning-title">Attendance below 75% — review these subjects</strong>
+            <ul>{attendanceWarnings.map((item) => (
+              <li key={item.code + item.title}>{item.code} · {item.title}: {(100 * item.present / (item.present + item.absent)).toFixed(1)}% ({item.present} present, {item.absent} absent). <Link href="/dashboard/attendance">View your dates and monthly breakdown →</Link></li>
+            ))}</ul>
+          </div>
+        </section>
+      )}
 
       <div className="dashboard-overview-layout">
         <div className="dashboard-main-content">
