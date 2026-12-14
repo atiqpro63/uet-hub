@@ -22,12 +22,14 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
       .order("role").order("full_name"),
     supabase.from("course_offerings")
       .select("id,section_name,program_code,cohort_year,instructor_name,course:department_courses!inner(course_code,title),term:academic_terms!inner(name,is_current)")
-      .eq("term.is_current",true).order("section_name"),
+      .eq("program_code","DS").eq("term.is_current",true).order("section_name"),
     supabase.from("class_attendance").select("student_id,status"),
     supabase.from("department_admin_audit").select("id,actor_id,target_profile_id,action,details,created_at").order("created_at",{ascending:false}).limit(30),
   ]);
 
-  const people = peopleResult.data ?? [];
+  const people = (peopleResult.data ?? []).filter((person) =>
+    ["admin","owner","faculty"].includes(person.role) || /^20\d{2}-DS-\d{3}$/.test(person.registration_no ?? "")
+  );
   const ids = people.map((person) => person.id);
   const enrollmentResult = ids.length
     ? await supabase.from("course_enrollments")
@@ -47,25 +49,25 @@ export default async function PeopleManagementPage({ searchParams }: PageProps<"
   return (
     <section className="dashboard-page">
       <div className="dashboard-header">
-        <div><span className="eyebrow"><span className="eyebrow-dot" /> PEOPLE & ACCESS</span><h1>Manage your department.</h1></div>
-        <p>Review every account, see each student’s current courses and attendance totals, update access, and maintain course enrolments.</p>
+        <div><span className="eyebrow"><span className="eyebrow-dot" /> DS CLASS ACCESS</span><h1>Manage DS class access.</h1></div>
+        <p>Review the DS class roster, current course enrolments, access status, and attendance totals.</p>
       </div>
       {params.invited === "1" && <p className="notice success-notice" role="status">A secure sign-in link was sent. The new account will appear here after the recipient verifies it.</p>}
       {params.saved === "1" && <p className="notice success-notice" role="status">Member details updated.</p>}
       {params.course === "1" && <p className="notice success-notice" role="status">Course enrolment updated. Attendance history was preserved.</p>}
       {errorText && <p className="notice error-notice" role="alert">{errorText}</p>}
       <article className="course-panel">
-        <div className="course-panel-head"><div><span className="eyebrow">NEW ACCOUNT</span><h2>Invite a student, faculty member, or admin</h2><p>UET Hub sends a one-time secure sign-in link. Students must match the saved roster. Faculty must use an official UET email. The account stays pending until approved.</p></div></div>
+        <div className="course-panel-head"><div><span className="eyebrow">NEW ACCOUNT</span><h2>Invite a DS student or teaching/staff account</h2><p>Student invitations are limited to the DS class roster. Faculty must use an official UET email. Every new account stays pending until verified and approved.</p></div></div>
         <form action={sendMemberInvite} className="admin-setup-form">
           <label>Email address<input name="email" type="email" placeholder="name@uet.edu.pk" maxLength={254} required /></label>
           <label>Account type<select name="invite_role" defaultValue="student"><option value="student">Student</option><option value="faculty">Faculty</option><option value="admin">Administrator</option></select></label>
           <label>Student full name<input name="student_name" placeholder="Full name (students only)" maxLength={120} /></label>
-          <label>Student registration number<input name="registration_no" placeholder="2026-CYS-001 (students only)" maxLength={20} /></label>
+          <label>Student registration number<input name="registration_no" placeholder="2026-DS-001 (students only)" maxLength={20} /></label>
           <button className="button button-primary" type="submit">Send secure invite <span aria-hidden="true">→</span></button>
         </form>
       </article>
 
-      <div className="dashboard-header"><div><span className="eyebrow">DIRECTORY</span><h2>{people.length} department accounts</h2></div><p>{isOwner ? "Owner controls include appointing, changing, and suspending administrator accounts." : "Admins can manage student/faculty roles and appoint newly invited admin accounts. Existing administrators remain owner-controlled."}</p></div>
+      <div className="dashboard-header"><div><span className="eyebrow">DIRECTORY</span><h2>{people.length} DS class accounts</h2></div><p>{isOwner ? "Owner controls include appointing, changing, and suspending administrator accounts." : "Admins can manage student/faculty roles and appoint newly invited admin accounts. Existing administrators remain owner-controlled."}</p></div>
       {people.map((person) => {
         const memberCourses = enrollments.filter((entry) => entry.student_id === person.id);
         const counts = attendance.get(person.id) ?? {present:0,late:0,absent:0,excused:0};
