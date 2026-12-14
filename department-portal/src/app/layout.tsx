@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "UET Hub | Department Academic Portal",
-  description: "Classes, attendance, and department updates in one place.",
+  title: "UET Hub | Data Science Class Portal",
+  description: "First-semester Data Science classes, attendance, timetable, and study resources in one place.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
