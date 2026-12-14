@@ -1,6 +1,6 @@
-# UET Hub Department Portal
+# UET Hub — Data Science Class Pilot
 
-This is the separate Next.js/Vercel portal for department academic operations.
+This is the separate Next.js/Vercel portal for the first-semester Data Science (DS) class pilot. Other programs are intentionally out of scope for this release.
 The Streamlit PF project stays in its own folder and is not changed by this app.
 The portal complements the university LMS; the LMS remains the official record
 for course registration and grades.
