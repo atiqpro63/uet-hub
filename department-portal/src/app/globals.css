@@ -939,3 +939,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .uet-logo-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .auth-card select { width: 100%; height: 45px; padding: 0 12px; border: 1px solid #ced8d0; border-radius: 5px; background: #fff; color: var(--ink); outline: none; }
 .auth-card select:focus { border-color: var(--green); box-shadow: 0 0 0 3px #176b4d1a; }
+
+/* Subject-wise class resource library. */
+.updates-columns { grid-template-columns: 1fr; gap: 34px; }
+.resource-intro { max-width: 620px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.resource-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.resource-category { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 8px; background: #fffefa; }
+.resource-category-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid #edf0eb; }
+.resource-category-heading h3 { margin: 6px 0 0; font-family: var(--serif); font-size: 20px; font-weight: 400; }
+.resource-count { display: grid; min-width: 28px; height: 28px; place-items: center; border-radius: 50%; background: #edf4ee; color: var(--green); font-size: 11px; font-weight: 700; }
+.resource-category .resource-card { align-items: flex-start; margin: 12px 0 0; padding: 13px; border-color: #e8ece6; background: #fbfcf9; }
+.resource-category .resource-card h4 { margin: 7px 0 5px; font-family: var(--sans, Arial, Helvetica, sans-serif); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.resource-category .resource-card p { font-size: 10px; }
+.resource-category .resource-card a { padding-top: 3px; }
+.resource-empty { margin: 14px 0 0; color: #829087; font-size: 11px; line-height: 1.7; }
+@media (max-width: 820px) {
+  .resource-category-grid { grid-template-columns: 1fr; }
+}
