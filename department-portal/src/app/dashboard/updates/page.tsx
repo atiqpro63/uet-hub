@@ -87,8 +87,8 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/dashboar
   return (
     <section className="dashboard-page">
       <div className="dashboard-header">
-        <div><span className="eyebrow"><span className="eyebrow-dot" /> CLASS BOARD</span><h1>Updates & study material.</h1></div>
-        <p>Class announcements and subject-wise resources</p>
+        <div><span className="eyebrow"><span className="eyebrow-dot" /> CLASS BOARD</span><h1>Resources & updates.</h1></div>
+        <p>Subject-wise files, lecture material, and important class announcements</p>
       </div>
       {params.posted === "announcement" && <p className="notice success-notice" role="status">Class update posted.</p>}
       {params.uploaded === "1" && <p className="notice success-notice" role="status">Study material uploaded for your class.</p>}
