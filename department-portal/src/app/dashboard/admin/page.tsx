@@ -33,7 +33,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
 
   const [pendingResult, rosterResult, offeringsResult, facultyResult] = await Promise.all([
     supabase.from("department_profiles")
-      .select("id, email, registration_no, full_name, created_at")
+      .select("id, email, registration_no, full_name, class_section, created_at")
       .eq("account_status", "pending").order("created_at", { ascending: true }),
     supabase.from("department_roster").select("registration_no, legacy_role"),
     supabase.from("course_offerings")
@@ -100,7 +100,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
           const matchRole = student.registration_no ? legacyRoleByRegistration.get(student.registration_no) : null;
           return <form action={approveDepartmentMember} className="admin-request" key={student.id}>
             <input type="hidden" name="student_id" value={student.id} />
-            <div className="admin-request-identity"><strong>{student.full_name}</strong><span>{student.email}</span><span>{student.registration_no ?? "Does not match the saved roster"}{matchRole ? ` · Previous roster role: ${matchRole}` : ""}</span></div>
+            <div className="admin-request-identity"><strong>{student.full_name}</strong><span>{student.email}</span><span>{student.registration_no ?? "Does not match the saved roster"} · {student.class_section ?? "DS-26 (Fall)"}{matchRole ? ` · Previous roster role: ${matchRole}` : ""}</span></div>
             <label>Representative course (CR/GR only)<select name="course_offering_id" defaultValue=""><option value="">Not needed for a regular student</option>{(offeringsResult.data ?? []).map((entry) => {
               const course = one(entry.course); const term = one(entry.term);
               return <option key={entry.id} value={entry.id}>{course?.course_code} · {entry.section_name} · {term?.name}</option>;
