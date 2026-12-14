@@ -15,7 +15,7 @@ export default async function LoginPage() {
     <main className="site-shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="UET Hub home">
-          <span className="brand-mark">U</span>
+          <span className="brand-mark uet-logo-mark"><img src="https://newcampus.uet.edu.pk/wp-content/uploads/2020/01/cropped-uet-log.png" alt="" /></span>
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
         <Link className="button button-quiet topbar-login" href="/">Back to home <span aria-hidden="true">↗</span></Link>
@@ -24,7 +24,7 @@ export default async function LoginPage() {
         <div className="auth-copy">
           <span className="eyebrow"><span className="eyebrow-dot" /> DS CLASS ACCESS</span>
           <h1>Welcome back<br />to your <em>DS class.</em></h1>
-          <p>Sign in with your verified UET email. Students request access with their registration number; an administrator approves students, CR/GRs, and faculty before protected information is available.</p>
+          <p>Sign in with your verified UET email. The first-semester portal is reserved for the DS-26 (Fall) class and its approved teaching team.</p>
         </div>
         <div className="auth-stack">
           <div className="auth-card">
@@ -34,7 +34,7 @@ export default async function LoginPage() {
           </div>
           <div className="auth-card registration-card">
             <h2>First time here?</h2>
-            <p>Request access for the first-semester Data Science class using your DS registration number and matching UET student email. The class roster is verified before approval.</p>
+            <p>Request access for the DS-26 (Fall) Data Science class. Your registration number and UET student email will be checked before approval.</p>
             <RegistrationForm />
           </div>
         </div>
