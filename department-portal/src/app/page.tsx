@@ -17,7 +17,7 @@ const features = [
   },
   {
     number: "03",
-    title: "Department updates",
+    title: "DS class updates",
     text: "Course notices, deadlines, and shared study resources in one place.",
     icon: "↗",
   },
@@ -40,15 +40,15 @@ export default function Home() {
 
       <section className="hero" id="platform">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-dot" /> DEPARTMENT ACADEMIC PORTAL</div>
-          <h1>Your department,<br /><em>in sync.</em></h1>
+          <div className="eyebrow"><span className="eyebrow-dot" /> FIRST-SEMESTER DATA SCIENCE CLASS</div>
+          <h1>Your DS class,<br /><em>in sync.</em></h1>
           <p className="hero-description">
-            A shared home for classes, attendance, and department updates.
+            A shared home for first-semester Data Science classes, attendance, and class updates.
             Built for students, faculty, and representatives to stay on the same page.
           </p>
           <div className="hero-actions">
             <Link className="button button-primary" href="/login">Open UET Hub <span aria-hidden="true">→</span></Link>
-            <span className="access-note"><span className="lock-icon">▣</span> Approved department accounts</span>
+            <span className="access-note"><span className="lock-icon">▣</span> Approved DS class accounts</span>
           </div>
           <div className="hero-footnote"><span className="line" /> ACADEMIC OPERATIONS · ONE PORTAL</div>
         </div>
@@ -60,12 +60,12 @@ export default function Home() {
           <div className="portal-card">
             <div className="portal-card-head">
               <div className="portal-card-brand"><span className="mini-mark">U</span><span>UET Hub</span></div>
-              <span className="portal-status"><i /> DEPARTMENT PORTAL</span>
+              <span className="portal-status"><i /> DS CLASS PILOT</span>
             </div>
             <div className="portal-welcome">
               <span className="portal-kicker">YOUR ACADEMIC DAY</span>
               <h2>Everything<br />in its place.</h2>
-              <p>Attendance, classes, and updates<br />for your department.</p>
+              <p>Attendance, classes, and updates<br />for the DS class.</p>
             </div>
             <div className="portal-divider" />
             <div className="portal-row">
@@ -78,7 +78,7 @@ export default function Home() {
               <div><strong>Timetable & updates</strong><span>Keep up with what’s next</span></div>
               <span className="row-arrow">↗</span>
             </div>
-            <div className="portal-card-bottom"><span>UET DEPARTMENT</span><span>EST. FOR LEARNING <b>✳</b></span></div>
+            <div className="portal-card-bottom"><span>UET · DATA SCIENCE</span><span>EST. FOR LEARNING <b>✳</b></span></div>
           </div>
           <div className="visual-caption"><span>01</span> / ACADEMIC OPERATIONS, CONNECTED</div>
         </div>
@@ -86,8 +86,8 @@ export default function Home() {
 
       <section className="platform-section" id="how-it-works">
         <div className="section-heading">
-          <div><span className="eyebrow">MADE FOR THE WHOLE DEPARTMENT</span><h2>Less chasing.<br /><em>More clarity.</em></h2></div>
-          <p>One dependable place for the information your department uses every day. Access is tied to approved accounts and course assignments.</p>
+          <div><span className="eyebrow">BUILT FOR THE DS CLASS</span><h2>Less chasing.<br /><em>More clarity.</em></h2></div>
+          <p>One dependable place for your Data Science class schedule, attendance, coursework, updates, and study resources. Access is limited to approved DS class accounts.</p>
         </div>
         <div className="feature-grid">
           {features.map((feature) => (
@@ -106,8 +106,8 @@ export default function Home() {
           <span className="brand-mark">U</span>
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
-        <span>Department academic operations</span>
-        <Link href="/login">Department sign in <span aria-hidden="true">↗</span></Link>
+        <span>Data Science · First-semester pilot</span>
+        <Link href="/login">DS class sign in <span aria-hidden="true">↗</span></Link>
       </footer>
     </main>
   );
