@@ -49,7 +49,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
 
       {hasDsAccess ? (
         <div className="portal-identity">
-          <span>{profile.full_name}</span>
+          <span>{profile?.full_name}</span>
           <span className="identity-role">{profile.role}</span>
           <span className="identity-role">Data Science · Semester 1</span>
         </div>
