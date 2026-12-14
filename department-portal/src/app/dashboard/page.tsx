@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 const destinations = [
   { number: "01", eyebrow: "YOUR RECORD", title: "Attendance", description: "Review attendance records and, where permitted, manage class sessions.", href: "/dashboard/attendance", action: "Open attendance" },
   { number: "02", eyebrow: "WEEKLY PLAN", title: "Timetable", description: "Find your scheduled classes, course codes, instructors, and rooms.", href: "/dashboard/timetable", action: "View timetable" },
-  { number: "03", eyebrow: "DEPARTMENT BOARD", title: "Updates & resources", description: "Catch important announcements and access shared study material.", href: "/dashboard/updates", action: "Browse updates" },
+  { number: "03", eyebrow: "DS CLASS BOARD", title: "Updates & resources", description: "Catch important announcements and access shared study material.", href: "/dashboard/updates", action: "Browse updates" },
   { number: "04", eyebrow: "LEARNING SPACE", title: "Assignments & quizzes", description: "Keep track of coursework, submit responses, and review due work.", href: "/dashboard/learning", action: "Open classwork" },
 ];
 
@@ -26,9 +26,9 @@ export default async function DashboardPage() {
     <section className="dashboard-page dashboard-overview">
       <div className="dashboard-welcome">
         <div className="dashboard-welcome-copy">
-          <span className="eyebrow"><span className="eyebrow-dot" /> YOUR DEPARTMENT PORTAL</span>
+          <span className="eyebrow"><span className="eyebrow-dot" /> YOUR DS CLASS PORTAL</span>
           <h1>Good to see you, <em>{firstName}.</em></h1>
-          <p>Your department essentials, organized in one place. Pick up where you left off.</p>
+          <p>Your Data Science class essentials, organized in one place. Pick up where you left off.</p>
         </div>
         <div className="dashboard-welcome-mark" aria-hidden="true">U</div>
       </div>
