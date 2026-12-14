@@ -31,6 +31,7 @@ export default async function CoursesPage() {
 
   const query = supabase.from("course_offerings")
     .select("id, section_name, instructor_name, term:academic_terms(name), course:department_courses!inner(course_code, title)")
+    .eq("program_code", "DS")
     .order("section_name");
   const { data } = isStudent
     ? enrolledIds.length ? await query.in("id", enrolledIds) : { data: [] }
