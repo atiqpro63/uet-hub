@@ -28,7 +28,7 @@ export default function Home() {
     <main className="site-shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="UET Hub home">
-          <span className="brand-mark">U</span>
+          <span className="brand-mark"><img src="/brand-mark.svg" alt="" /></span>
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
         <nav className="topnav" aria-label="Main navigation">
@@ -59,7 +59,7 @@ export default function Home() {
           <div className="orbit orbit-two" />
           <div className="portal-card">
             <div className="portal-card-head">
-              <div className="portal-card-brand"><span className="mini-mark">U</span><span>UET Hub</span></div>
+              <div className="portal-card-brand"><span className="mini-mark"><img src="/brand-mark.svg" alt="" /></span><span>UET Hub</span></div>
               <span className="portal-status"><i /> DS CLASS PILOT</span>
             </div>
             <div className="portal-welcome">
@@ -103,7 +103,7 @@ export default function Home() {
 
       <footer className="footer">
         <Link className="brand" href="/">
-          <span className="brand-mark">U</span>
+          <span className="brand-mark"><img src="/brand-mark.svg" alt="" /></span>
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
         <span>Data Science · First-semester pilot</span>
