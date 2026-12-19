@@ -91,13 +91,13 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
   const { data: enrollments } = await supabase.from("course_enrollments")
     .select("course_offering_id").eq("student_id", userId);
   const enrolledOfferingIds = (enrollments ?? []).map((entry) => entry.course_offering_id);
-  const liveSessionsResult = enrolledOfferingIds.length ? await supabase.from("class_sessions")
+  const liveSessionsPromise = enrolledOfferingIds.length ? supabase.from("class_sessions")
     .select("id, session_date, starts_at, ends_at, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title))")
     .in("course_offering_id", enrolledOfferingIds)
     .gt("ends_at", new Date().toISOString()).order("ends_at") : { data: [] };
 
   if (!isStaff) {
-    const [{ data: sessions }, { data: records }, { data: importedRecords }] = await Promise.all([
+    const [{ data: sessions }, { data: records }, { data: importedRecords }, liveSessionsResult] = await Promise.all([
       enrolledOfferingIds.length ? supabase.from("class_sessions")
         .select("id").in("course_offering_id", enrolledOfferingIds)
         .not("ends_at", "is", null).lte("ends_at", new Date().toISOString()) : Promise.resolve({ data: [] }),
@@ -107,6 +107,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
       supabase.from("imported_class_attendance")
         .select("course_offering_id, registration_no, session_date, status, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title))")
         .order("session_date", { ascending: false }),
+      liveSessionsPromise,
     ]);
     const completedSessionIds = new Set((sessions ?? []).map((session) => session.id));
     const completedRecords = (records ?? []).filter((record) => {
@@ -221,27 +222,50 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
     .select("id, course_id, program_code, section_name, course:department_courses!inner(course_code, title)")
     .order("section_name");
 
+  const offeringIds = (offerings ?? []).map((offering) => offering.id);
+  const [rostersResult, allSessionsResult] = offeringIds.length ? await Promise.all([
+    supabase.from("course_enrollments")
+      .select("course_offering_id, student_id, student:department_profiles!course_enrollments_student_id_fkey(registration_no, full_name)")
+      .in("course_offering_id", offeringIds),
+    supabase.from("class_sessions")
+      .select("id, course_offering_id, session_date, starts_at, ends_at")
+      .in("course_offering_id", offeringIds)
+      .order("session_date", { ascending: false }),
+  ]) : [{ data: [] }, { data: [] }];
+
+  // Fetch marks in batches, respecting the database response limit.
+  const sessionIds = (allSessionsResult.data ?? []).map((session) => session.id);
+  const allMarks: { session_id: string; student_id: string; status: string }[] = [];
+  for (let i = 0; i < sessionIds.length; i += 50) {
+    const batch = sessionIds.slice(i, i + 50);
+    for (let offset = 0; ; offset += 1000) {
+      const { data } = await supabase.from("class_attendance")
+        .select("session_id, student_id, status")
+        .in("session_id", batch)
+        .order("session_id").order("student_id")
+        .range(offset, offset + 999);
+      allMarks.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+  }
+  const marksBySession = new Map<string, typeof allMarks>();
+  for (const mark of allMarks) {
+    const marks = marksBySession.get(mark.session_id) ?? [];
+    marks.push(mark);
+    marksBySession.set(mark.session_id, marks);
+  }
   const courseSections = await Promise.all((offerings ?? []).map(async (offering) => {
-    const [rosterResult, sessionsResult] = await Promise.all([
-      supabase.from("course_enrollments")
-        .select("student_id, student:department_profiles!course_enrollments_student_id_fkey(registration_no, full_name)")
-        .eq("course_offering_id", offering.id),
-      supabase.from("class_sessions")
-        .select("id, session_date, starts_at, ends_at")
-        .eq("course_offering_id", offering.id)
-        .order("session_date", { ascending: false }),
-    ]);
-    const sessions = await Promise.all((sessionsResult.data ?? []).map(async (session) => {
-      const { data: marks } = await supabase.from("class_attendance")
-        .select("student_id, status")
-        .eq("session_id", session.id);
+    const roster = (rostersResult.data ?? []).filter((entry) => entry.course_offering_id === offering.id);
+    const offeringSessions = (allSessionsResult.data ?? []).filter((session) => session.course_offering_id === offering.id);
+    const sessions = await Promise.all(offeringSessions.map(async (session) => {
+      const marks = marksBySession.get(session.id) ?? [];
       const { data: pin } = session.ends_at && new Date(session.ends_at).getTime() > Date.now()
         ? await supabase.rpc("get_live_attendance_pin", { target_session: session.id })
         : { data: null };
-      return { ...session, marks: marks ?? [], livePin: Array.isArray(pin) ? pin[0] : null };
+      return { ...session, marks, livePin: Array.isArray(pin) ? pin[0] : null };
     }));
     const completedSessions = sessions.filter((session) => session.ends_at && new Date(session.ends_at).getTime() <= Date.now());
-    const summary = (rosterResult.data ?? []).map((entry) => {
+    const summary = roster.map((entry) => {
       const student = one(entry.student);
       const counts = { present: 0, late: 0, absent: 0, excused: 0 };
       for (const session of completedSessions) {
@@ -250,8 +274,9 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
       }
       return { id: entry.student_id, name: student?.full_name ?? "Student", registration: student?.registration_no ?? "—", ...counts, unmarked: completedSessions.length - counts.present - counts.late - counts.absent - counts.excused };
     });
-    return { ...offering, roster: rosterResult.data ?? [], sessions, summary, completedCount: completedSessions.length };
+    return { ...offering, roster, sessions, summary, completedCount: completedSessions.length };
   }));
+  const liveSessionsResult = await liveSessionsPromise;
 
   const isClassRepresentative = ["cr", "gr"].includes(profile.role);
   const historicalRows: ImportedRow[] = [];
