@@ -33,12 +33,14 @@ export function StudyMaterialForm({ offeringId }: { offeringId: string }) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const title = String(formData.get("title") ?? "").trim();
+    const baseTitle = String(formData.get("title") ?? "").trim();
+    const week = String(formData.get("week") ?? "").trim();
+    const title = week ? `Week ${week} · ${baseTitle}` : baseTitle;
     const file = formData.get("file");
     const driveUrl = String(formData.get("drive_url") ?? "").trim();
     const hasFile = file instanceof File && file.size > 0;
 
-    if (!title || title.length > 160 || hasFile === Boolean(driveUrl)) {
+    if (!baseTitle || title.length > 160 || (week && (!/^\d+$/.test(week) || Number(week) < 1 || Number(week) > 53)) || hasFile === Boolean(driveUrl)) {
       setMessage("Enter a title and provide either one file or one Google Drive link.");
       return;
     }
@@ -104,7 +106,8 @@ export function StudyMaterialForm({ offeringId }: { offeringId: string }) {
     <form className="learning-form" onSubmit={upload}>
       <h3>Share study material</h3>
       <input type="hidden" name="course_offering_id" value={offeringId} />
-      <label>Title<input name="title" maxLength={160} required /></label>
+      <label>Title<input name="title" maxLength={145} required /></label>
+      <label>Lecture week (optional)<input name="week" type="number" min="1" max="53" step="1" placeholder="e.g. 4" /></label>
       <label>Upload a file (PDF, Word, PowerPoint, text, PNG, or JPEG · up to 25 MB)
         <input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg" />
       </label>
