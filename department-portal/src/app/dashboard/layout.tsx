@@ -36,7 +36,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     <main className="site-shell">
       <header className="topbar">
         <Link className="brand" href="/dashboard" aria-label="UET Hub dashboard">
-          <span className="brand-mark">U</span>
+          <span className="brand-mark"><img src="/brand-mark.svg" alt="" /></span>
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
         {hasDsAccess ? (
@@ -74,7 +74,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
 
       {hasDsAccess ? children : null}
       <footer className="footer">
-        <Link className="brand" href="/dashboard"><span className="brand-mark">U</span><span className="brand-name">UET<span>HUB</span></span></Link>
+        <Link className="brand" href="/dashboard"><span className="brand-mark"><img src="/brand-mark.svg" alt="" /></span><span className="brand-name">UET<span>HUB</span></span></Link>
         <span>Data Science class · First-semester pilot</span>
         <span className="identity-role">Private class access</span>
       </footer>
