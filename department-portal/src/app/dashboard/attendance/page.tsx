@@ -66,25 +66,6 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
   if (["admin", "owner"].includes(profile.role)) {
     const { data: totals } = await supabase.rpc("get_owner_attendance_summary");
     const rows = Array.isArray(totals) ? totals : [];
-    const liveCalendarRows: CalendarMark[] = completedRecords.flatMap((record) => {
-      const session = one(record.session);
-      const course = one(one(session?.offering)?.course);
-      return session?.session_date && course?.course_code ? [{
-        id: record.id, date: session.session_date, code: course.course_code,
-        title: course.title, status: record.status,
-      }] : [];
-    });
-    const liveDates = new Set(liveCalendarRows.map((row) => row.code + row.date));
-    const historicalCalendarRows: CalendarMark[] = ((importedRecords ?? []) as ImportedRow[]).flatMap((record) => {
-      const course = one(one(record.offering)?.course);
-      if (!course || liveDates.has(course.course_code + record.session_date)) return [];
-      return [{ id: record.course_offering_id + record.session_date, date: record.session_date,
-        code: course.course_code, title: course.title, status: record.status }];
-    });
-    const calendarRows = [...historicalCalendarRows, ...liveCalendarRows];
-    const initialMonth = calendarRows.map((row) => row.date.slice(0, 7)).sort().at(-1)
-      ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Karachi" }).slice(0, 7);
-
     return (
       <section className="dashboard-page attendance-page">
         <div className="dashboard-header">
@@ -165,6 +146,25 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
       group[record.status] += 1;
       courseGroups.set(record.course_offering_id, group);
     }
+
+    const liveCalendarRows: CalendarMark[] = completedRecords.flatMap((record) => {
+      const session = one(record.session);
+      const course = one(one(session?.offering)?.course);
+      return session?.session_date && course?.course_code ? [{
+        id: record.id, date: session.session_date, code: course.course_code,
+        title: course.title, status: record.status,
+      }] : [];
+    });
+    const liveDates = new Set(liveCalendarRows.map((row) => row.code + row.date));
+    const historicalCalendarRows: CalendarMark[] = ((importedRecords ?? []) as ImportedRow[]).flatMap((record) => {
+      const course = one(one(record.offering)?.course);
+      if (!course || liveDates.has(course.course_code + record.session_date)) return [];
+      return [{ id: record.course_offering_id + record.session_date, date: record.session_date,
+        code: course.course_code, title: course.title, status: record.status }];
+    });
+    const calendarRows = [...historicalCalendarRows, ...liveCalendarRows];
+    const initialMonth = calendarRows.map((row) => row.date.slice(0, 7)).sort().at(-1)
+      ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Karachi" }).slice(0, 7);
 
     return (
       <section className="dashboard-page attendance-page">
