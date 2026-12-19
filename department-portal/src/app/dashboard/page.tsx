@@ -8,6 +8,13 @@ const destinations = [
   { number: "04", eyebrow: "LEARNING SPACE", title: "Assignments & quizzes", description: "Keep track of coursework, submit responses, and review due work.", href: "/dashboard/learning", action: "Open classwork" },
 ];
 
+const tileIcons: Record<string, string> = {
+  "01": "M8 3v3m8-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm3 9 2 2 4-4",
+  "02": "M4 8h16M8 3v4m8-4v4M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2 7h3m2 0h3m-8 4h3",
+  "03": "M4 5.5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2v-13Zm8 2v13",
+  "04": "M8 4h8m-6-2h4v4h-4V2Zm-2 2H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2m-9 9 2 2 5-5",
+};
+
 export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
@@ -48,7 +55,11 @@ export default async function DashboardPage() {
           <h1>Good to see you, <em>{firstName}.</em></h1>
           <p>Your Data Science class essentials, organized in one place. Pick up where you left off.</p>
         </div>
-        <div className="dashboard-welcome-mark" aria-hidden="true">U</div>
+        <div className="dashboard-welcome-art" aria-hidden="true">
+          <span className="welcome-orbit welcome-orbit-outer" />
+          <span className="welcome-orbit welcome-orbit-inner" />
+          <span className="welcome-logo"><img src="/brand-mark.svg" alt="" /></span>
+        </div>
       </div>
 
       {attendanceWarnings.length > 0 && (
@@ -72,7 +83,12 @@ export default async function DashboardPage() {
             {destinations.map((item) => (
               <Link className="dashboard-tile dashboard-action-tile" href={item.href} key={item.href}>
                 <div className="dashboard-tile-top">
-                  <span>{item.number} / {item.eyebrow}</span>
+                  <span className="dashboard-tile-label">
+                    <span className="dashboard-tile-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={tileIcons[item.number]} /></svg>
+                    </span>
+                    <span>{item.eyebrow}</span>
+                  </span>
                   <span className="dashboard-tile-arrow" aria-hidden="true">↗</span>
                 </div>
                 <h3>{item.title}</h3>
