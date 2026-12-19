@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ResourceBrowser from "./resource-browser";
 import { createClient } from "@/lib/supabase/server";
 import { createAnnouncement } from "./actions";
 import { StudyMaterialForm } from "./study-material-form";
@@ -16,6 +16,7 @@ const resourceCategories = [
   { key: "AICT-L", title: "Applications of ICT Lab", courseCode: "CSC-100L" },
   { key: "CAL", title: "Calculus", courseCode: "MA-123" },
   { key: "PHY", title: "Applied Physics", courseCode: "PHY-111" },
+  { key: "PHY-L", title: "Applied Physics Lab", courseCode: "PHY-111L" },
   { key: "OTHER", title: "Other class resources", courseCode: "" },
 ] as const;
 
@@ -30,6 +31,7 @@ function categoryForResource(courseCode: string | null | undefined, title: strin
   if (code === "CSC102") return "PF";
   if (code === "CSC101" || code === "CMPE251") return "DM";
   if (code === "MA123") return "CAL";
+  if (code.startsWith("PHY") && code.endsWith("L")) return "PHY-L";
   if (code.startsWith("PHY")) return "PHY";
   if (text.includes("applications of information") && text.includes("lab")) return "AICT-L";
   if (text.includes("applications of information") || text.includes("aict")) return "AICT";
@@ -37,6 +39,7 @@ function categoryForResource(courseCode: string | null | undefined, title: strin
   if (text.includes("programming fundamentals") || text.includes("python project")) return "PF";
   if (text.includes("discrete")) return "DM";
   if (text.includes("calculus")) return "CAL";
+  if (text.includes("physics") && text.includes("lab")) return "PHY-L";
   if (text.includes("applied physics") || text.includes("physics")) return "PHY";
   return "OTHER";
 }
@@ -77,11 +80,6 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/dashboar
       courseLabel: course?.title ?? "Class resource",
       courseCode: course?.course_code ?? null,
     };
-  }));
-
-  const groupedResources = resourceCategories.map((category) => ({
-    category,
-    items: resources.filter((item) => item.category === category.key),
   }));
 
   return (
@@ -130,22 +128,10 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/dashboar
         <section className="updates-column study-materials-column">
           <h2>Study materials</h2>
           <p className="resource-intro">Open a subject to find its lecture notes, slides, manuals, and other class files.</p>
-          <div className="resource-category-grid">
-            {groupedResources.map(({ category, items }) => (
-              <section className="resource-category" key={category.key} aria-labelledby={`resource-${category.key}`}>
-                <div className="resource-category-heading">
-                  <div><span className="eyebrow">{category.key.replace("-L", " (L)")}{category.courseCode ? ` · ${category.courseCode}` : ""}</span><h3 id={`resource-${category.key}`}>{category.title}</h3></div>
-                  <span className="resource-count">{items.length}</span>
-                </div>
-                {items.length ? items.map((item) => (
-                  <article className="resource-card" key={item.id}>
-                    <div><span className="eyebrow">{item.resource_type}</span><h4>{item.title}</h4><p>{item.courseLabel}{item.courseCode ? ` · ${item.courseCode}` : ""}</p></div>
-                    {item.openUrl ? <Link href={item.openUrl} target="_blank" rel="noreferrer">Open ↗</Link> : <span>Unavailable</span>}
-                  </article>
-                )) : <p className="resource-empty">No resources posted in this category yet.</p>}
-              </section>
-            ))}
-          </div>
+          <ResourceBrowser categories={resourceCategories} resources={resources.map((item) => ({
+            id: item.id, title: item.title, resource_type: item.resource_type, category: item.category,
+            courseLabel: item.courseLabel, courseCode: item.courseCode, openUrl: item.openUrl,
+          }))} />
         </section>
       </div>
     </section>

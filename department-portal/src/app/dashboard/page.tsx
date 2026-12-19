@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import DailyBrief from "./daily-brief";
 
 const destinations = [
   { number: "01", eyebrow: "YOUR RECORD", title: "Attendance", description: "Review attendance records and, where permitted, manage class sessions.", href: "/dashboard/attendance", action: "Open attendance" },
@@ -15,24 +16,60 @@ const tileIcons: Record<string, string> = {
   "04": "M8 4h8m-6-2h4v4h-4V2Zm-2 2H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2m-9 9 2 2 5-5",
 };
 
+function one<T>(value: T | T[] | null | undefined): T | null {
+  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = typeof auth?.claims?.sub === "string" ? auth.claims.sub : null;
   if (!userId) return null;
 
-  const [{ data: profile }, { data: offerings }] = await Promise.all([
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Asia/Karachi" }).format(new Date());
+  const dayNumber = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].indexOf(weekday);
+  const [{ data: profile }, { data: offerings }, { data: todaySlots }, { data: enrollments }] = await Promise.all([
     supabase.from("department_profiles").select("full_name, registration_no, role").eq("id", userId).maybeSingle(),
     supabase.from("course_offerings").select("id, section_name"),
+    supabase.from("class_timetable_slots")
+      .select("id, starts_at, ends_at, course_name, course_code, room, instructor")
+      .eq("day_of_week", dayNumber).order("starts_at"),
+    supabase.from("course_enrollments").select("course_offering_id").eq("student_id", userId),
   ]);
 
   const courseCount = offerings?.length ?? 0;
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "there";
-  const ownAttendance = profile?.registration_no && ["student", "cr", "gr"].includes(profile.role)
-    ? await supabase.from("imported_class_attendance")
-      .select("course_offering_id, status, offering:course_offerings!inner(course:department_courses!inner(course_code, title))")
-      .eq("registration_no", profile.registration_no)
-    : { data: [] };
+  const enrolledIds = (enrollments ?? []).map((entry) => entry.course_offering_id);
+  const [ownAttendance, taskResult] = await Promise.all([
+    profile?.registration_no && ["student", "cr", "gr"].includes(profile.role)
+      ? supabase.from("imported_class_attendance")
+        .select("course_offering_id, status, offering:course_offerings!inner(course:department_courses!inner(course_code, title))")
+        .eq("registration_no", profile.registration_no)
+      : Promise.resolve({ data: [] }),
+    enrolledIds.length
+      ? supabase.from("course_offerings")
+        .select("id, course:department_courses!inner(course_code), assignments:course_assignments(title, due_at, submissions:course_assignment_submissions(student_id)), quizzes:course_quizzes(title, opens_at, closes_at, attempts:course_quiz_attempts(student_id))")
+        .in("id", enrolledIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const now = Date.now();
+  const deadlines: { title: string; code: string; kind: string; due: string }[] = [];
+  for (const offering of taskResult.data ?? []) {
+    const course = one(offering.course);
+    for (const assignment of offering.assignments ?? []) {
+      if (assignment.due_at && new Date(assignment.due_at).getTime() >= now
+        && !(assignment.submissions ?? []).some((item) => item.student_id === userId)) {
+        deadlines.push({ title: assignment.title, code: course?.course_code ?? "Class", kind: "Assignment", due: assignment.due_at });
+      }
+    }
+    for (const quiz of offering.quizzes ?? []) {
+      if (new Date(quiz.closes_at).getTime() >= now
+        && !(quiz.attempts ?? []).some((item) => item.student_id === userId)) {
+        deadlines.push({ title: quiz.title, code: course?.course_code ?? "Class", kind: "Quiz", due: quiz.closes_at });
+      }
+    }
+  }
+  deadlines.sort((a, b) => a.due.localeCompare(b.due));
   const attendanceByCourse = new Map<string, { code: string; title: string; present: number; absent: number }>();
   for (const record of ownAttendance.data ?? []) {
     const offering = Array.isArray(record.offering) ? record.offering[0] : record.offering;
@@ -72,6 +109,8 @@ export default async function DashboardPage() {
           </div>
         </section>
       )}
+
+      <DailyBrief weekday={weekday} slots={todaySlots ?? []} deadlines={deadlines.slice(0, 5)} />
 
       <div className="dashboard-overview-layout">
         <div className="dashboard-main-content">
