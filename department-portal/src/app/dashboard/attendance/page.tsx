@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClassSession, saveSessionAttendance, submitAttendancePin } from "./actions";
 import AttendanceCourseGroups from "./attendance-course-groups";
+import AttendanceCalendar, { type CalendarMark } from "./attendance-calendar";
 
 type Relation<T> = T | T[] | null;
 function one<T>(value: Relation<T>): T | null {
@@ -65,6 +66,25 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
   if (["admin", "owner"].includes(profile.role)) {
     const { data: totals } = await supabase.rpc("get_owner_attendance_summary");
     const rows = Array.isArray(totals) ? totals : [];
+    const liveCalendarRows: CalendarMark[] = completedRecords.flatMap((record) => {
+      const session = one(record.session);
+      const course = one(one(session?.offering)?.course);
+      return session?.session_date && course?.course_code ? [{
+        id: record.id, date: session.session_date, code: course.course_code,
+        title: course.title, status: record.status,
+      }] : [];
+    });
+    const liveDates = new Set(liveCalendarRows.map((row) => row.code + row.date));
+    const historicalCalendarRows: CalendarMark[] = ((importedRecords ?? []) as ImportedRow[]).flatMap((record) => {
+      const course = one(one(record.offering)?.course);
+      if (!course || liveDates.has(course.course_code + record.session_date)) return [];
+      return [{ id: record.course_offering_id + record.session_date, date: record.session_date,
+        code: course.course_code, title: course.title, status: record.status }];
+    });
+    const calendarRows = [...historicalCalendarRows, ...liveCalendarRows];
+    const initialMonth = calendarRows.map((row) => row.date.slice(0, 7)).sort().at(-1)
+      ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Karachi" }).slice(0, 7);
+
     return (
       <section className="dashboard-page attendance-page">
         <div className="dashboard-header">
@@ -165,6 +185,8 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
           const course = one(offering?.course);
           return <article className="live-session-card" key={session.id}><span className="eyebrow">{course?.course_code} · SECTION {offering?.section_name}</span><h3>{course?.title}</h3><p>Started {new Date(session.starts_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })} · Closes {session.ends_at ? new Date(session.ends_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" }) : "soon"}</p><form action={submitAttendancePin} className="pin-submit-form"><input type="hidden" name="session_id" value={session.id} /><label htmlFor={`pin-${session.id}`}>Four-digit class code</label><input id={`pin-${session.id}`} name="passcode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} placeholder="0000" required /><button className="button button-primary" type="submit">Mark me present <span aria-hidden="true">→</span></button></form></article>;
         })}</div></section> : <p className="empty-inline live-session-empty">No live attendance session is open for your course sections right now.</p>}
+
+        <AttendanceCalendar rows={calendarRows} initialMonth={initialMonth} />
 
         <section className="live-session-area historical-attendance">
           <div className="dashboard-section-heading"><div><span className="dashboard-section-kicker">SEPTEMBER — DECEMBER 2026</span><h2>Subject attendance</h2></div><span className="dashboard-section-aside">Leave and unmarked dates are excluded from the percentage</span></div>
