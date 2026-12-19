@@ -15,7 +15,7 @@ export default async function LoginPage() {
     <main className="site-shell">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="UET Hub home">
-          <span className="brand-mark uet-logo-mark"><img src="https://newcampus.uet.edu.pk/wp-content/uploads/2020/01/cropped-uet-log.png" alt="" /></span>
+          <span className="brand-mark"><img src="/brand-mark.svg" alt="" /></span>
           <span className="brand-name">UET<span>HUB</span></span>
         </Link>
         <Link className="button button-quiet topbar-login" href="/">Back to home <span aria-hidden="true">↗</span></Link>
