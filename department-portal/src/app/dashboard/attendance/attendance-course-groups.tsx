@@ -112,8 +112,8 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
                     <tbody>{offering.summary.map((row) => (
                       <tr key={row.id}>
                         <td>{row.name}</td><td>{row.registration}</td>
-                        <td>{row.present + row.late} / {offering.completedCount}</td>
-                        <td>{row.absent}</td><td>{row.excused}</td><td>{row.unmarked}</td>
+                        <td><span className="attendance-count-present">{row.present + row.late}</span> / {offering.completedCount}</td>
+                        <td><span className="attendance-count-absent">{row.absent}</span></td><td><span className="attendance-count-excused">{row.excused}</span></td><td>{row.unmarked}</td>
                       </tr>
                     ))}</tbody>
                   </table>

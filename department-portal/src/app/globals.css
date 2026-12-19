@@ -1107,3 +1107,57 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-overview .dashboard-action-grid { grid-template-columns: 1fr; }
   .dashboard-overview .dashboard-action-tile { min-height: 0; }
 }
+
+/* Attendance status and low percentage indicators */
+.attendance-page .attendance-status,
+.attendance-page .status-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.attendance-page .attendance-status-present,
+.attendance-page .status-present {
+  color: #17613d;
+  background: #e0f3e7;
+}
+.attendance-page .attendance-status-absent,
+.attendance-page .status-absent {
+  color: #a12630;
+  background: #fce5e6;
+}
+.attendance-page .attendance-status-excused,
+.attendance-page .status-excused {
+  color: #795408;
+  background: #fff1c2;
+}
+.attendance-page .attendance-count-present { color: #17613d; font-weight: 700; }
+.attendance-page .attendance-count-absent { color: #a12630; font-weight: 700; }
+.attendance-page .attendance-count-excused { color: #795408; font-weight: 700; }
+.attendance-page .attendance-low-name { color: #a12630; font-weight: 750; }
+.attendance-page .attendance-low-rate {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 8px;
+  color: #a12630;
+  background: #fce5e6;
+  font-weight: 750;
+}
+.attendance-page .attendance-low-label {
+  display: block;
+  margin-top: 3px;
+  color: #a12630;
+  font-size: 10px;
+  font-weight: 700;
+}
+.attendance-page .attendance-rate-value { font-weight: 650; }
+.attendance-page .attendance-date-list { padding-left: 0; list-style: none; }
+.attendance-page .attendance-date-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}

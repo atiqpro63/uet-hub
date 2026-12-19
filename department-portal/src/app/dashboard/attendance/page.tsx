@@ -66,7 +66,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
     const { data: totals } = await supabase.rpc("get_owner_attendance_summary");
     const rows = Array.isArray(totals) ? totals : [];
     return (
-      <section className="dashboard-page">
+      <section className="dashboard-page attendance-page">
         <div className="dashboard-header">
           <div><span className="eyebrow"><span className="eyebrow-dot" /> ADMINISTRATIVE VIEW</span><h1>Attendance overview.</h1></div>
           <p>Course and month totals only · individual student records are hidden</p>
@@ -147,7 +147,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
     }
 
     return (
-      <section className="dashboard-page">
+      <section className="dashboard-page attendance-page">
         <div className="dashboard-header">
           <div><span className="eyebrow"><span className="eyebrow-dot" /> ATTENDANCE LEDGER</span><h1>Your attendance.</h1></div>
           <p>Only your own record · month-by-month and class dates</p>
@@ -194,7 +194,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
                 <div className="table-wrap"><table className="data-table">
                   <thead><tr><th>Class date</th><th>Month</th><th>Mark</th></tr></thead>
                   <tbody>{[...group.rows].sort((a, b) => a.session_date.localeCompare(b.session_date)).map((row) => (
-                    <tr key={`${row.course_offering_id}-${row.session_date}`}><td>{displayDate(row.session_date)}</td><td>{monthName(row.session_date)}</td><td>{row.status === "present" ? "Present" : row.status === "absent" ? "Absent" : "Leave"}</td></tr>
+                    <tr key={`${row.course_offering_id}-${row.session_date}`}><td>{displayDate(row.session_date)}</td><td>{monthName(row.session_date)}</td><td><span className={`attendance-status attendance-status-${row.status}`}>{row.status === "present" ? "Present" : row.status === "absent" ? "Absent" : "Leave"}</span></td></tr>
                   ))}</tbody>
                 </table></div>
               </article>
@@ -308,7 +308,7 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
   }
 
   return (
-    <section className="dashboard-page">
+    <section className="dashboard-page attendance-page">
       <div className="dashboard-header">
         <div><span className="eyebrow"><span className="eyebrow-dot" /> COURSE STAFF</span><h1>Take attendance.</h1></div>
         <p>Open a short class code or record the roll. CR/GR can review the full class register.</p>
@@ -341,8 +341,12 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
                     const leave = studentRows.filter((row) => row.status === "excused").length;
                     const studentRate = rate(present, absent);
                     return <tr key={registration}>
-                      <td>{registration}</td><td>{present}</td><td>{absent}</td><td>{leave}</td><td>{percentage(studentRate)}</td>
-                      <td><details><summary>View dates</summary><ul>{studentRows.map((row) => <li key={row.session_date}>{displayDate(row.session_date)} · {row.status === "present" ? "Present" : row.status === "absent" ? "Absent" : "Leave"}</li>)}</ul></details></td>
+                      <td className={studentRate !== null && studentRate < 0.75 ? "attendance-low-name" : undefined}>{registration}</td>
+                      <td><span className="attendance-count-present">{present}</span></td>
+                      <td><span className="attendance-count-absent">{absent}</span></td>
+                      <td><span className="attendance-count-excused">{leave}</span></td>
+                      <td><span className={studentRate !== null && studentRate < 0.75 ? "attendance-low-rate" : "attendance-rate-value"}>{percentage(studentRate)}</span>{studentRate !== null && studentRate < 0.75 && <small className="attendance-low-label">Below 75%</small>}</td>
+                      <td><details><summary>View dates</summary><ul className="attendance-date-list">{studentRows.map((row) => <li key={row.session_date}>{displayDate(row.session_date)} <span className={`attendance-status attendance-status-${row.status}`}>{row.status === "present" ? "Present" : row.status === "absent" ? "Absent" : "Leave"}</span></li>)}</ul></details></td>
                     </tr>;
                   })}</tbody>
                 </table></div> : <p className="empty-inline">No historical marks are recorded for this course.</p>}
