@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { AttendanceWarnings, DailyOverview, DailyOverviewLoading } from "./overview-insights";
 import RecentUpdates from "./recent-updates";
+import ClassActivity from "./class-activity";
 
 const destinations = [
   { number: "01", eyebrow: "YOUR RECORD", title: "Attendance", description: "Review attendance records and, where permitted, manage class sessions.", href: "/dashboard/attendance", action: "Open attendance" },
@@ -29,6 +30,7 @@ export default async function DashboardPage() {
     supabase.from("course_offerings").select("id", { count: "exact", head: true }),
   ]);
   const courseCount = visibleCourseCount ?? 0;
+  const today = new Intl.DateTimeFormat("en-PK", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Karachi" }).format(new Date());
   const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "there";
   return (
     <section className="dashboard-page dashboard-overview">
@@ -37,6 +39,7 @@ export default async function DashboardPage() {
           <span className="eyebrow"><span className="eyebrow-dot" /> YOUR DS CLASS PORTAL</span>
           <h1>Good to see you, <em>{firstName}.</em></h1>
           <p>Your Data Science class essentials, organized in one place. Pick up where you left off.</p>
+          <div className="welcome-meta"><span>◷ {today}</span><span>DS · Fall class</span></div>
         </div>
         <div className="dashboard-welcome-art" aria-hidden="true">
           <span className="welcome-orbit welcome-orbit-outer" />
@@ -60,6 +63,9 @@ export default async function DashboardPage() {
           <Link href="/dashboard/updates#publish" prefetch={false}>Share resources →</Link>
         </div>
       </section>}
+      <Suspense fallback={<div className="brief-card loading-placeholder" aria-busy="true"><span /><span /></div>}>
+        <ClassActivity />
+      </Suspense>
       <div className="dashboard-overview-layout">
         <div className="dashboard-main-content">
           <div className="dashboard-section-heading">
@@ -68,7 +74,7 @@ export default async function DashboardPage() {
           </div>
           <div className="dashboard-grid dashboard-action-grid">
             {destinations.map((item) => (
-              <Link className="dashboard-tile dashboard-action-tile" href={item.href} key={item.href}>
+              <Link className="dashboard-tile dashboard-action-tile" href={item.href} prefetch={false} key={item.href}>
                 <div className="dashboard-tile-top">
                   <span className="dashboard-tile-label">
                     <span className="dashboard-tile-icon" aria-hidden="true">
