@@ -67,12 +67,22 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/dashboar
       .order("section_name"),
   ]);
 
-  const resources = await Promise.all((resourceResult.data ?? []).map(async (item) => {
+  const resourceRows = resourceResult.data ?? [];
+  const storedPaths = [...new Set(resourceRows.map((item) => item.resource_url).filter((url) => !/^https?:\/\//i.test(url)))];
+  const signedByPath = new Map<string, string>();
+  const signedBatches = await Promise.all(Array.from({ length: Math.ceil(storedPaths.length / 100) }, (_, index) =>
+    supabase.storage.from("class-study-materials").createSignedUrls(storedPaths.slice(index * 100, (index + 1) * 100), 30 * 60)
+  ));
+  for (const batch of signedBatches) {
+    for (const item of batch.data ?? []) {
+      if (item.path && item.signedUrl) signedByPath.set(item.path, item.signedUrl);
+    }
+  }
+  const resources = resourceRows.map((item) => {
     const offering = one(item.offering);
     const course = one(offering?.course);
     const openUrl = /^https?:\/\//i.test(item.resource_url)
-      ? item.resource_url
-      : (await supabase.storage.from("class-study-materials").createSignedUrl(item.resource_url, 30 * 60)).data?.signedUrl ?? null;
+      ? item.resource_url : signedByPath.get(item.resource_url) ?? null;
     return {
       ...item,
       openUrl,
@@ -80,7 +90,7 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/dashboar
       courseLabel: course?.title ?? "Class resource",
       courseCode: course?.course_code ?? null,
     };
-  }));
+  });
 
   return (
     <section className="dashboard-page">

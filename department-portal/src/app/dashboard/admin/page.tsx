@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { approveDepartmentMember, assignFaculty, configureOffering, createClassOffering } from "./actions";
@@ -49,6 +50,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
   const legacyRoleByRegistration = new Map((rosterResult.data ?? []).map((entry) => [entry.registration_no, entry.legacy_role]));
   const allPending = pendingResult.data ?? [];
   const pendingStudents = allPending.filter((member) => /^20\d{2}-DS-\d{3}$/.test(member.registration_no ?? "") && member.email?.toLowerCase().endsWith("@student.uet.edu.pk"));
+  const requestPageCount = Math.max(1, Math.ceil(pendingStudents.length / 20));
+  const requestPage = Math.min(requestPageCount, Math.max(1, Number.parseInt(typeof params.requests_page === "string" ? params.requests_page : "1", 10) || 1));
+  const visiblePendingStudents = pendingStudents.slice((requestPage - 1) * 20, requestPage * 20);
   const pendingFaculty = allPending.filter((member) => member.email?.toLowerCase().endsWith("@uet.edu.pk") && !member.email.toLowerCase().endsWith("@student.uet.edu.pk"));
   const flash = errorMessage(typeof params.error === "string" ? params.error : undefined);
 
@@ -101,7 +105,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         <div className="course-panel-head"><div><span className="eyebrow">STUDENT ACCESS</span><h2>Review DS student and CR/GR requests</h2><p>Verify each student against the DS class roster and student email. Approved accounts are enrolled in the DS class. Select a course only when appointing a CR or GR.</p></div></div>
         {pendingStudents.length === 0 ? (
           <p className="empty-inline">No pending student requests.</p>
-        ) : pendingStudents.map((student) => {
+        ) : visiblePendingStudents.map((student) => {
           const matchRole = student.registration_no ? legacyRoleByRegistration.get(student.registration_no) : null;
           return <form action={approveDepartmentMember} className="admin-request" key={student.id}>
             <input type="hidden" name="student_id" value={student.id} />
@@ -115,6 +119,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
           </form>;
         })}
         
+        {requestPageCount > 1 && <nav className="attendance-pagination" aria-label="Student request pages">
+          {requestPage > 1 && <Link prefetch={false} href={`/dashboard/admin?requests_page=${requestPage - 1}`}>← Previous</Link>}
+          <span>Page {requestPage} of {requestPageCount} · {pendingStudents.length} requests</span>
+          {requestPage < requestPageCount && <Link prefetch={false} href={`/dashboard/admin?requests_page=${requestPage + 1}`}>Next →</Link>}
+        </nav>}
         <p className="admin-footnote">Students use one-time email links. UET Hub never uses or stores LMS passwords. A student must match the saved roster to be activated.</p>
       </article>
 
