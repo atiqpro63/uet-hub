@@ -1,3 +1,4 @@
+import AttendanceInsights from "./attendance-insights";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createClassSession, saveSessionAttendance, submitAttendancePin } from "./actions";
@@ -73,6 +74,10 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
           <div><span className="eyebrow"><span className="eyebrow-dot" /> ADMINISTRATIVE VIEW</span><h1>Attendance overview.</h1></div>
           <p>Course and month totals only · individual student records are hidden</p>
         </div>
+        <AttendanceInsights scope="Class · all recorded months" points={rows.map((row: { course_code: string; course_title: string; month_start: string; present_count: number; absent_count: number; leave_count: number }) => ({
+          code: row.course_code, title: row.course_title, month: row.month_start.slice(0, 7),
+          present: row.present_count, absent: row.absent_count, leave: row.leave_count,
+        }))} />
         {rows.length ? (
           <div className="table-wrap"><table className="data-table">
             <thead><tr><th>Course</th><th>Month</th><th>Present</th><th>Absent</th><th>Leave</th><th>Attendance</th></tr></thead>
@@ -190,6 +195,12 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
           return <article className="live-session-card" key={session.id}><span className="eyebrow">{course?.course_code} · SECTION {offering?.section_name}</span><h3>{course?.title}</h3><p>Started {new Date(session.starts_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" })} · Closes {session.ends_at ? new Date(session.ends_at).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit" }) : "soon"}</p><form action={submitAttendancePin} className="pin-submit-form"><input type="hidden" name="session_id" value={session.id} /><label htmlFor={`pin-${session.id}`}>Four-digit class code</label><input id={`pin-${session.id}`} name="passcode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{4}" maxLength={4} placeholder="0000" required /><button className="button button-primary" type="submit">Mark me present <span aria-hidden="true">→</span></button></form></article>;
         })}</div></section> : <p className="empty-inline live-session-empty">No live attendance session is open for your course sections right now.</p>}
 
+        <AttendanceInsights scope="Your historical record" points={((importedRecords ?? []) as ImportedRow[]).map((row) => {
+          const course = one(one(row.offering)?.course);
+          return { code: course?.course_code ?? "Course", title: course?.title ?? "Class attendance",
+            month: row.session_date.slice(0, 7), present: Number(row.status === "present"),
+            absent: Number(row.status === "absent"), leave: Number(row.status === "excused") };
+        })} />
         <AttendanceCalendar rows={calendarRows} initialMonth={initialMonth} />
 
         <section className="live-session-area historical-attendance">
@@ -366,6 +377,12 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
         <button className="button button-quiet" type="submit">Load section</button>
       </form>}
       <AttendanceCourseGroups offerings={courseSections} />
+      {isClassRepresentative && selectedOffering && <AttendanceInsights scope="Selected course · historical register" points={historicalRows.map((row) => {
+        const course = one(one(row.offering)?.course);
+        return { code: course?.course_code ?? "Course", title: course?.title ?? "Class attendance",
+          month: row.session_date.slice(0, 7), present: Number(row.status === "present"),
+          absent: Number(row.status === "absent"), leave: Number(row.status === "excused") };
+      })} />}
       {isClassRepresentative && (
         <section className="live-session-area historical-class-register">
           <div className="dashboard-section-heading"><div><span className="dashboard-section-kicker">DS-26 · FALL 2026</span><h2>Historical class registers</h2></div><span className="dashboard-section-aside">CR/GR access · each student’s dated marks</span></div>
