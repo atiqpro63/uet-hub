@@ -1291,3 +1291,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .calendar-cell { min-height: 56px; padding: 4px; }
   .calendar-cell .attendance-status { font-size: 9px; padding: 2px; }
 }
+
+/* Batch subject registration */
+.bulk-student-label { display: grid; gap: 6px; max-width: 440px; color: #425d70; font-weight: 700; font-size: 13px; }
+.bulk-student-label select { min-height: 42px; padding: 8px 12px; border: 1px solid #cbdde8; border-radius: 9px; background: #fff; color: #263d54; font: inherit; }
+.bulk-selection-heading, .bulk-submit-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 18px 0 10px; }
+.bulk-subject-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 0; border: 0; margin: 0; }
+.bulk-subject-option { display: flex; align-items: start; gap: 10px; padding: 12px; border: 1px solid #d8e4ed; border-radius: 11px; background: #f6f9fb; cursor: pointer; }
+.bulk-subject-option:has(input:checked) { border-color: #16858a; background: #e5f3f2; }
+.bulk-subject-option input { margin-top: 3px; accent-color: #176b75; }
+.bulk-subject-option strong, .bulk-subject-option small { display: block; }
+.bulk-subject-option strong { color: #263d54; font-size: 13px; }
+.bulk-subject-option small, .bulk-submit-row span { color: #526b80; font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
