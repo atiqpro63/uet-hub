@@ -50,9 +50,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
   const legacyRoleByRegistration = new Map((rosterResult.data ?? []).map((entry) => [entry.registration_no, entry.legacy_role]));
   const allPending = pendingResult.data ?? [];
   const pendingStudents = allPending.filter((member) => /^20\d{2}-DS-\d{3}$/.test(member.registration_no ?? "") && member.email?.toLowerCase().endsWith("@student.uet.edu.pk"));
-  const requestPageCount = Math.max(1, Math.ceil(pendingStudents.length / 20));
+  const requestQuery = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const matchingStudents = pendingStudents.filter((student) =>
+    [student.full_name, student.registration_no, student.email].join(" ").toLowerCase().includes(requestQuery.toLowerCase())
+  );
+  const requestPageCount = Math.max(1, Math.ceil(matchingStudents.length / 20));
   const requestPage = Math.min(requestPageCount, Math.max(1, Number.parseInt(typeof params.requests_page === "string" ? params.requests_page : "1", 10) || 1));
-  const visiblePendingStudents = pendingStudents.slice((requestPage - 1) * 20, requestPage * 20);
+  const visiblePendingStudents = matchingStudents.slice((requestPage - 1) * 20, requestPage * 20);
   const pendingFaculty = allPending.filter((member) => member.email?.toLowerCase().endsWith("@uet.edu.pk") && !member.email.toLowerCase().endsWith("@student.uet.edu.pk"));
   const flash = errorMessage(typeof params.error === "string" ? params.error : undefined);
 
@@ -62,6 +66,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         <div><span className="eyebrow"><span className="eyebrow-dot" /> DS CLASS ADMIN</span><h1>Manage DS class access.</h1></div>
         <p>Set up first-semester DS course sections, verify requests against the DS roster, assign teaching staff, and appoint CR/GRs.</p>
       </div>
+      <nav className="workspace-jump-nav" aria-label="Class administration sections">
+        <a href="#student-requests">Student requests</a><a href="#faculty-requests">Faculty approvals</a>
+        <a href="#subject-registration">Subject registration</a><a href="#faculty-assignments">Faculty assignments</a>
+        <a href="#course-setup">Course setup</a>
+      </nav>
       {params.created === "1" && <p className="notice success-notice" role="status">Course section saved.</p>}
       {params.approved === "student" && <p className="notice success-notice" role="status">Student approved. They will choose their own subjects after signing in.</p>}
       {params.approved === "faculty" && <p className="notice success-notice" role="status">Faculty account approved. Assign them to a course section below.</p>}
@@ -71,7 +80,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
       {params.error === "subjects" && <p className="notice error-notice" role="alert">Could not approve these subjects. Check the student and current class sections, then try again.</p>}
 
-      <article className="course-panel">
+      <article id="course-setup" className="course-panel">
         <div className="course-panel-head"><div><span className="eyebrow">COURSE SETUP</span><h2>Create a term and course section</h2><p>Create the current DS class courses here, then publish the class timetable.</p></div></div>
         <form action={createClassOffering} className="admin-setup-form">
           <label>Term name<input name="term_name" placeholder="Fall 2026" maxLength={80} required /></label>
@@ -87,7 +96,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         </form>
       </article>
 
-      <article className="course-panel">
+      <article id="faculty-requests" className="course-panel">
         <div className="course-panel-head"><div><span className="eyebrow">STAFF ACCESS</span><h2>Approve university faculty</h2><p>Invite faculty through Supabase Auth first. Then verify their name and official UET address before approving them here. Do not invite student accounts as faculty.</p></div></div>
         {pendingFaculty.length === 0 ? (
           <p className="empty-inline">No pending faculty invitations found.</p>
@@ -101,10 +110,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         ))}
       </article>
 
-      <article className="course-panel">
+      <article id="student-requests" className="course-panel">
         <div className="course-panel-head"><div><span className="eyebrow">STUDENT ACCESS</span><h2>Review DS student and CR/GR requests</h2><p>Verify each student against the DS class roster and student email. Approved accounts are enrolled in the DS class. Select a course only when appointing a CR or GR.</p></div></div>
-        {pendingStudents.length === 0 ? (
-          <p className="empty-inline">No pending student requests.</p>
+        <form className="workspace-search" method="get" action="/dashboard/admin#student-requests"><label>Find a pending student<input type="search" name="q" defaultValue={requestQuery} placeholder="Name, roll number or email" /></label><button className="button button-primary" type="submit">Search</button>{requestQuery && <Link href="/dashboard/admin#student-requests" prefetch={false}>Clear</Link>}</form>
+        {matchingStudents.length === 0 ? (
+          <p className="empty-inline">{requestQuery ? "No matching requests." : "No pending student requests."}</p>
         ) : visiblePendingStudents.map((student) => {
           const matchRole = student.registration_no ? legacyRoleByRegistration.get(student.registration_no) : null;
           return <form action={approveDepartmentMember} className="admin-request" key={student.id}>
@@ -120,14 +130,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         })}
         
         {requestPageCount > 1 && <nav className="attendance-pagination" aria-label="Student request pages">
-          {requestPage > 1 && <Link prefetch={false} href={`/dashboard/admin?requests_page=${requestPage - 1}`}>← Previous</Link>}
-          <span>Page {requestPage} of {requestPageCount} · {pendingStudents.length} requests</span>
-          {requestPage < requestPageCount && <Link prefetch={false} href={`/dashboard/admin?requests_page=${requestPage + 1}`}>Next →</Link>}
+          {requestPage > 1 && <Link prefetch={false} href={`/dashboard/admin?requests_page=${requestPage - 1}&q=${encodeURIComponent(requestQuery)}#student-requests`}>← Previous</Link>}
+          <span>Page {requestPage} of {requestPageCount} · {matchingStudents.length} requests</span>
+          {requestPage < requestPageCount && <Link prefetch={false} href={`/dashboard/admin?requests_page=${requestPage + 1}&q=${encodeURIComponent(requestQuery)}#student-requests`}>Next →</Link>}
         </nav>}
         <p className="admin-footnote">Students use one-time email links. UET Hub never uses or stores LMS passwords. A student must match the saved roster to be activated.</p>
       </article>
 
-      <BulkSubjectRegistration
+      <div id="subject-registration"><BulkSubjectRegistration
         students={(studentsResult.data ?? []).filter((student) => student.registration_no).map((student) => ({
           id: student.id, name: student.full_name ?? "Student", registration: student.registration_no!,
         }))}
@@ -138,7 +148,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
             section: entry.section_name, cohort: entry.cohort_year, term: term.name,
           }] : [];
         })}
-      />
+      /></div>
 
       {(() => {
         const grouped = new Map<string, NonNullable<typeof offeringsResult.data>>();
@@ -162,7 +172,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
               </form>;
             })}
           </article>
-          <article className="course-panel">
+          <article id="faculty-assignments" className="course-panel">
             <div className="course-panel-head"><div><span className="eyebrow">TEACHING ASSIGNMENTS</span><h2>Assign faculty to DS courses</h2><p>Choose the faculty member responsible for this Data Science course section.</p></div></div>
             {!courseGroups.length ? <p className="empty-inline">Create course sections first.</p> : courseGroups.map((group) => {
               const entry = group[0]; const course = one(entry.course); const term = one(entry.term);
