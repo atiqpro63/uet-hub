@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { AttendanceWarnings, DailyOverview, DailyOverviewLoading } from "./overview-insights";
+import RecentUpdates from "./recent-updates";
 
 const destinations = [
   { number: "01", eyebrow: "YOUR RECORD", title: "Attendance", description: "Review attendance records and, where permitted, manage class sessions.", href: "/dashboard/attendance", action: "Open attendance" },
@@ -51,6 +52,14 @@ export default async function DashboardPage() {
         <DailyOverview userId={userId} />
       </Suspense>
 
+      {["admin", "owner"].includes(profile?.role ?? "") && <section className="workspace-shortcuts" aria-label="Administration shortcuts">
+        <div><span className="dashboard-section-kicker">STAFF WORKSPACE</span><h2>Manage your class</h2></div>
+        <div className="shortcut-links">
+          <Link href="/dashboard/admin#student-requests" prefetch={false}>Review requests →</Link>
+          <Link href="/dashboard/admin#faculty-assignments" prefetch={false}>Faculty assignments →</Link>
+          <Link href="/dashboard/updates#publish" prefetch={false}>Share resources →</Link>
+        </div>
+      </section>}
       <div className="dashboard-overview-layout">
         <div className="dashboard-main-content">
           <div className="dashboard-section-heading">
@@ -90,6 +99,9 @@ export default async function DashboardPage() {
           <div className="dashboard-side-note"><span className="dashboard-side-note-dot" /><p>Official course registration remains managed through the university LMS.</p></div>
         </aside>
       </div>
+      <Suspense fallback={<div className="brief-card loading-placeholder" aria-busy="true"><span /><span /></div>}>
+        <RecentUpdates />
+      </Suspense>
     </section>
   );
 }

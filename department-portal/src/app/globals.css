@@ -1330,3 +1330,38 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .attendance-filter-bar, .attendance-session-picker { align-items: stretch; flex-direction: column; }
   .attendance-filter-bar select, .attendance-session-picker select { width: 100%; }
 }
+
+/* Workspace navigation and recent activity */
+.workspace-shortcuts, .recent-updates {
+  margin: 24px 0; padding: clamp(18px, 3vw, 30px); border: 1px solid #cfdee8;
+  border-radius: 18px; background: #f8fafc;
+}
+.workspace-shortcuts { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.workspace-shortcuts h2, .recent-updates h2 { margin: 4px 0 0; }
+.shortcut-links, .workspace-jump-nav, .resource-results-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.shortcut-links a, .workspace-jump-nav a, .resource-results-bar button {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 8px 14px;
+  border: 1px solid #cadde7; background: #fff; color: #175a68; border-radius: 9px;
+  font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.shortcut-links a:hover, .workspace-jump-nav a:hover, .resource-results-bar button:hover { background: #e4f1f3; }
+.workspace-jump-nav { position: relative; margin: 16px 0 24px; }
+#student-requests, #faculty-requests, #subject-registration, #faculty-assignments, #course-setup, #publish { scroll-margin-top: 100px; }
+.workspace-search { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.workspace-search label, .workspace-select { display: grid; gap: 6px; color: #425d70; font-weight: 700; font-size: 13px; }
+.workspace-search input, .workspace-select select {
+  min-height: 42px; padding: 8px 12px; border: 1px solid #cbdde8;
+  border-radius: 9px; background: #fff; color: #263d54; font: inherit;
+}
+.workspace-search label { flex: 1 1 220px; max-width: 480px; }
+.workspace-select { max-width: 520px; margin: 12px 0 20px; }
+.recent-updates .dashboard-section-heading, .resource-results-bar { justify-content: space-between; }
+.recent-updates .dashboard-section-heading a, .resource-results-bar button { color: #176b75; }
+.recent-updates ul { list-style: none; padding: 0; margin: 12px 0 0; }
+.recent-updates li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid #dce6ee; }
+.recent-updates time { color: #526b80; font-size: 13px; }
+@media (max-width: 640px) {
+  .workspace-search label, .workspace-select { width: 100%; max-width: none; }
+  .shortcut-links, .workspace-jump-nav { gap: 6px; }
+  .shortcut-links a, .workspace-jump-nav a { font-size: 12px; padding: 8px 10px; }
+}
