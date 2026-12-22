@@ -1,7 +1,6 @@
 import ResourceBrowser from "./resource-browser";
 import { createClient } from "@/lib/supabase/server";
-import { createAnnouncement } from "./actions";
-import { StudyMaterialForm } from "./study-material-form";
+import PublishWorkspace from "./publish-workspace";
 
 type Relation<T> = T | T[] | null;
 function one<T>(value: Relation<T>): T | null {
@@ -103,28 +102,12 @@ export default async function UpdatesPage({ searchParams }: PageProps<"/dashboar
       {params.error === "role" && <p className="notice error-notice" role="alert">Your account is not assigned as class staff.</p>}
       {params.error === "announcement" && <p className="notice error-notice" role="alert">Enter an update title and message, then try again.</p>}
 
-      {isStaff && offeringResult.data?.map((offering) => {
+      {isStaff && <PublishWorkspace offerings={(offeringResult.data ?? []).map((offering) => {
         const course = one(offering.course);
         const categoryKey = categoryForResource(course?.course_code, course?.title ?? "");
         const category = resourceCategories.find((item) => item.key === categoryKey) ?? resourceCategories.at(-1)!;
-        return (
-          <article className="course-panel" key={`post-${offering.id}`}>
-            <div className="course-panel-head">
-              <div><span className="eyebrow">{category.key.replace("-L", " (L)")} · {course?.course_code} · DS-26 (Fall)</span><h2>Share with {category.title}</h2><p>Uploads from this form appear automatically in the matching resource category.</p></div>
-            </div>
-            <div className="learning-create-grid">
-              <form action={createAnnouncement} className="learning-form">
-                <input type="hidden" name="course_offering_id" value={offering.id} />
-                <h3>Post an important update</h3>
-                <label>Title<input name="title" maxLength={160} required /></label>
-                <label>Message<textarea name="body" rows={4} maxLength={4000} required /></label>
-                <button className="button button-primary" type="submit">Post update →</button>
-              </form>
-              <StudyMaterialForm offeringId={offering.id} />
-            </div>
-          </article>
-        );
-      })}
+        return { id: offering.id, label: `${category.key.replace("-L", " (L)")} · ${course?.course_code ?? "Course"} · ${category.title}`, title: category.title };
+      })} />}
 
       <div className="updates-columns">
         <section className="updates-column"><h2>Class updates</h2>
