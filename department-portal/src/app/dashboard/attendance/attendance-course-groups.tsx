@@ -44,6 +44,7 @@ type Offering = {
 
 export default function AttendanceCourseGroups({ offerings }: { offerings: Offering[] }) {
   const [selectedByCourse, setSelectedByCourse] = useState<Record<string, string>>({});
+  const [selectedSessions, setSelectedSessions] = useState<Record<string, string>>({});
   const grouped = new Map<string, { course: Offering["course"]; offerings: Offering[] }>();
 
   for (const offering of offerings) {
@@ -63,6 +64,7 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
         const selectedId = selectedByCourse[courseId] ?? group.offerings[0]?.id;
         const offering = group.offerings.find((item) => item.id === selectedId) ?? group.offerings[0];
         if (!offering) return null;
+        const selectedSession = offering.sessions.find((session) => session.id === selectedSessions[offering.id]) ?? offering.sessions[0];
 
         return (
           <article className="course-panel" key={courseId}>
@@ -121,7 +123,13 @@ export default function AttendanceCourseGroups({ offerings }: { offerings: Offer
               ) : <p className="empty-inline">The class roster has not been set up yet.</p>}
             </section>
 
-            {offering.sessions.length ? offering.sessions.map((session) => {
+            {offering.sessions.length > 0 && <label className="attendance-session-picker">
+              Class session
+              <select value={selectedSession?.id ?? ""} onChange={(event) => setSelectedSessions((current) => ({ ...current, [offering.id]: event.target.value }))}>
+                {offering.sessions.map((session) => <option key={session.id} value={session.id}>{session.session_date} · {session.starts_at.slice(0, 5)} · {session.marks.length} marked</option>)}
+              </select>
+            </label>}
+            {selectedSession ? [selectedSession].map((session) => {
               const existingMarks = new Map(session.marks.map((mark) => [mark.student_id, mark.status]));
               return (
                 <form action={saveSessionAttendance} className="session-form" key={session.id}>
