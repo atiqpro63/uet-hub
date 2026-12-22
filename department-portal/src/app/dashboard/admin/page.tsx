@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { approveDepartmentMember, assignFaculty, configureOffering, createClassOffering } from "./actions";
+import BulkSubjectRegistration from "./bulk-subject-registration";
 
 type Relation<T> = T | T[] | null;
 function one<T>(value: Relation<T>): T | null {
@@ -31,17 +32,19 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
     .select("role, account_status").eq("id", userId).maybeSingle();
   if (!profile || !["admin","owner"].includes(profile.role) || profile.account_status !== "active") redirect("/dashboard");
 
-  const [pendingResult, rosterResult, offeringsResult, facultyResult] = await Promise.all([
+  const [pendingResult, rosterResult, offeringsResult, facultyResult, studentsResult] = await Promise.all([
     supabase.from("department_profiles")
       .select("id, email, registration_no, full_name, class_section, created_at")
       .eq("account_status", "pending").order("created_at", { ascending: true }),
     supabase.from("department_roster").select("registration_no, legacy_role"),
     supabase.from("course_offerings")
-      .select("id, section_name, faculty_id, program_code, cohort_year, course:department_courses!inner(course_code, title), term:academic_terms!inner(name)")
+      .select("id, section_name, faculty_id, program_code, cohort_year, course:department_courses!inner(course_code, title), term:academic_terms!inner(name, is_current)")
       .eq("program_code", "DS")
       .order("section_name"),
     supabase.from("department_profiles").select("id, full_name, email")
       .eq("role", "faculty").eq("account_status", "active").order("full_name"),
+    supabase.from("department_profiles").select("id, full_name, registration_no")
+      .in("role", ["student", "cr", "gr"]).eq("account_status", "active").order("registration_no"),
   ]);
   const legacyRoleByRegistration = new Map((rosterResult.data ?? []).map((entry) => [entry.registration_no, entry.legacy_role]));
   const allPending = pendingResult.data ?? [];
@@ -58,9 +61,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
       {params.created === "1" && <p className="notice success-notice" role="status">Course section saved.</p>}
       {params.approved === "student" && <p className="notice success-notice" role="status">Student approved. They will choose their own subjects after signing in.</p>}
       {params.approved === "faculty" && <p className="notice success-notice" role="status">Faculty account approved. Assign them to a course section below.</p>}
+      {params.subjects === "1" && <p className="notice success-notice" role="status">Selected subjects were approved for the student.</p>}
       {params.faculty === "1" && <p className="notice success-notice" role="status">Faculty assignment saved.</p>}
       {params.mapped === "1" && <p className="notice success-notice" role="status">Class mapping saved. Matching students can now see this subject in their selection page.</p>}
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
+      {params.error === "subjects" && <p className="notice error-notice" role="alert">Could not approve these subjects. Check the student and current class sections, then try again.</p>}
 
       <article className="course-panel">
         <div className="course-panel-head"><div><span className="eyebrow">COURSE SETUP</span><h2>Create a term and course section</h2><p>Create the current DS class courses here, then publish the class timetable.</p></div></div>
@@ -112,6 +117,19 @@ export default async function AdminPage({ searchParams }: PageProps<"/dashboard/
         
         <p className="admin-footnote">Students use one-time email links. UET Hub never uses or stores LMS passwords. A student must match the saved roster to be activated.</p>
       </article>
+
+      <BulkSubjectRegistration
+        students={(studentsResult.data ?? []).filter((student) => student.registration_no).map((student) => ({
+          id: student.id, name: student.full_name ?? "Student", registration: student.registration_no!,
+        }))}
+        offerings={(offeringsResult.data ?? []).flatMap((entry) => {
+          const course = one(entry.course); const term = one(entry.term);
+          return course && term?.is_current && entry.cohort_year ? [{
+            id: entry.id, code: course.course_code, title: course.title,
+            section: entry.section_name, cohort: entry.cohort_year, term: term.name,
+          }] : [];
+        })}
+      />
 
       {(() => {
         const grouped = new Map<string, NonNullable<typeof offeringsResult.data>>();
