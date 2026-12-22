@@ -40,8 +40,11 @@ export default function ResourceBrowser({ categories, resources }: { categories:
           <option value="all">All weeks</option>{weeks.map((n) => <option key={n} value={n}>Week {n}</option>)}<option value="none">Week not specified</option>
         </select></label>
       </div>
-      <p className="resource-result-count" aria-live="polite">{filtered.length} {filtered.length === 1 ? "resource" : "resources"} found</p>
-      {!filtered.length && <p className="resource-empty">No resources match these filters.</p>}
+      <div className="resource-results-bar">
+        <p className="resource-result-count" aria-live="polite">{filtered.length} {filtered.length === 1 ? "resource" : "resources"} found</p>
+        {(query || subject !== "all" || week !== "all") && <button type="button" onClick={() => { setQuery(""); setSubject("all"); setWeek("all"); }}>Clear filters</button>}
+      </div>
+      {!filtered.length && <p className="resource-empty">No resources match these filters. Try another subject or clear the filters.</p>}
       <div className="resource-category-grid">
         {categories.map((category) => {
           const items = filtered.filter((item) => item.category === category.key);
