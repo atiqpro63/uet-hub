@@ -36,7 +36,7 @@ export async function createClassSession(formData: FormData) {
   if (error || !session?.session_id) redirect("/dashboard/attendance?error=session");
 
   revalidatePath("/dashboard/attendance");
-  redirect(`/dashboard/attendance?created=${session.session_id}`);
+  redirect(`/dashboard/attendance?course=${offeringId}&created=${session.session_id}`);
 }
 
 export async function submitAttendancePin(formData: FormData) {
@@ -86,5 +86,5 @@ export async function saveSessionAttendance(formData: FormData) {
   if (error) redirect("/dashboard/attendance?error=save");
 
   revalidatePath("/dashboard/attendance");
-  redirect("/dashboard/attendance?saved=1");
+  redirect(`/dashboard/attendance?course=${session.course_offering_id}&saved=1`);
 }
