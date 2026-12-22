@@ -162,3 +162,39 @@ export async function assignFaculty(formData: FormData) {
   revalidatePath("/dashboard/timetable");
   redirect("/dashboard/admin?faculty=1");
 }
+
+
+export async function approveStudentSubjects(formData: FormData) {
+  const { supabase } = await requireAdministrator();
+  const studentId = String(formData.get("student_id") ?? "");
+  const offeringIds = [...new Set(formData.getAll("course_offering_id").map(String))];
+  if (!/^[0-9a-f-]{36}$/i.test(studentId) || !offeringIds.length || offeringIds.length > 100
+    || offeringIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
+    redirect("/dashboard/admin?error=subjects");
+  }
+
+  const { data: student } = await supabase.from("department_profiles")
+    .select("registration_no").eq("id", studentId)
+    .eq("account_status", "active").in("role", ["student", "cr", "gr"]).maybeSingle();
+  const cohort = student?.registration_no?.match(/^(20\d{2})-DS-\d{3}$/);
+  if (!cohort) redirect("/dashboard/admin?error=subjects");
+
+  const { data: offerings, error: offeringError } = await supabase.from("course_offerings")
+    .select("id, term:academic_terms!inner(is_current)")
+    .in("id", offeringIds).eq("program_code", "DS")
+    .eq("cohort_year", Number(cohort[1])).eq("term.is_current", true);
+  if (offeringError || !offerings || offerings.length !== offeringIds.length) {
+    redirect("/dashboard/admin?error=subjects");
+  }
+
+  const { error } = await supabase.from("course_enrollments").upsert(
+    offeringIds.map((id) => ({ course_offering_id: id, student_id: studentId })),
+    { onConflict: "course_offering_id,student_id", ignoreDuplicates: true },
+  );
+  if (error) redirect("/dashboard/admin?error=subjects");
+
+  for (const path of ["/dashboard", "/dashboard/admin", "/dashboard/enroll", "/dashboard/courses", "/dashboard/attendance", "/dashboard/timetable"]) {
+    revalidatePath(path);
+  }
+  redirect("/dashboard/admin?subjects=1");
+}
