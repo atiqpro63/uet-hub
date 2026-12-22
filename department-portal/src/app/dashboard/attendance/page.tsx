@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createClassSession, saveSessionAttendance, submitAttendancePin } from "./actions";
 import AttendanceCourseGroups from "./attendance-course-groups";
@@ -165,6 +166,9 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
     const calendarRows = [...historicalCalendarRows, ...liveCalendarRows];
     const initialMonth = calendarRows.map((row) => row.date.slice(0, 7)).sort().at(-1)
       ?? new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Karachi" }).slice(0, 7);
+    const studentGroups = Array.from(courseGroups.entries()).sort((a, b) => a[1].code.localeCompare(b[1].code));
+    const selectedStudentCourse = typeof params.course === "string" && courseGroups.has(params.course)
+      ? params.course : studentGroups[0]?.[0];
 
     return (
       <section className="dashboard-page attendance-page">
@@ -190,7 +194,13 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
 
         <section className="live-session-area historical-attendance">
           <div className="dashboard-section-heading"><div><span className="dashboard-section-kicker">SEPTEMBER — DECEMBER 2026</span><h2>Subject attendance</h2></div><span className="dashboard-section-aside">Leave and unmarked dates are excluded from the percentage</span></div>
-          {courseGroups.size ? Array.from(courseGroups.entries()).map(([offeringId, group]) => {
+          {studentGroups.length > 0 && <form className="attendance-filter-bar" method="get">
+            <label>Subject<select name="course" defaultValue={selectedStudentCourse}>
+              {studentGroups.map(([id, group]) => <option key={id} value={id}>{group.code} · {group.title}</option>)}
+            </select></label>
+            <button className="button button-quiet" type="submit">Show subject</button>
+          </form>}
+          {studentGroups.length ? studentGroups.filter(([id]) => id === selectedStudentCourse).map(([offeringId, group]) => {
             const months = new Map<string, ImportedRow[]>();
             for (const row of group.rows) {
               const key = row.session_date.slice(0, 7);
@@ -239,10 +249,15 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
     );
   }
 
-  const { data: offerings } = await supabase
+  const { data: allOfferings } = await supabase
     .from("course_offerings")
     .select("id, course_id, program_code, section_name, course:department_courses!inner(course_code, title)")
     .order("section_name");
+  const requestedCourse = typeof params.course === "string" ? params.course : "";
+  const selectedOffering = (allOfferings ?? []).find((item) => item.id === requestedCourse) ?? allOfferings?.[0];
+  const offerings = selectedOffering ? [selectedOffering] : [];
+  const historyMonth = typeof params.month === "string" && /^(20\d{2})-(0[1-9]|1[0-2])$/.test(params.month) ? params.month : "";
+  const historyPage = Math.max(1, Number.parseInt(typeof params.history_page === "string" ? params.history_page : "1", 10) || 1);
 
   const offeringIds = (offerings ?? []).map((offering) => offering.id);
   const [rostersResult, allSessionsResult] = offeringIds.length ? await Promise.all([
@@ -302,25 +317,26 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
 
   const isClassRepresentative = ["cr", "gr"].includes(profile.role);
   const historicalRows: ImportedRow[] = [];
-  if (isClassRepresentative) {
-    const offeringIds = courseSections.map((item) => item.id);
-    if (offeringIds.length) {
-      const firstPage = await supabase.from("imported_class_attendance")
+  if (isClassRepresentative && selectedOffering) {
+    const monthStart = historyMonth ? historyMonth + "-01" : "";
+    const monthDate = monthStart ? new Date(monthStart + "T00:00:00Z") : null;
+    const monthEnd = monthDate ? new Date(Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth() + 1, 1)).toISOString().slice(0, 10) : "";
+    function historyQuery(start: number, end: number) {
+      let query = supabase.from("imported_class_attendance")
         .select("course_offering_id, registration_no, session_date, status, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title))", { count: "exact" })
-        .in("course_offering_id", offeringIds)
-        .order("course_offering_id").order("registration_no").order("session_date")
-        .range(0, 999);
-      historicalRows.push(...((firstPage.data ?? []) as ImportedRow[]));
-      const total = firstPage.count ?? 0;
-      for (let start = 1000; start < total; start += 1000) {
-        const page = await supabase.from("imported_class_attendance")
-          .select("course_offering_id, registration_no, session_date, status, offering:course_offerings!inner(section_name, course:department_courses!inner(course_code, title))")
-          .in("course_offering_id", offeringIds)
-          .order("course_offering_id").order("registration_no").order("session_date")
-          .range(start, Math.min(start + 999, total - 1));
-        historicalRows.push(...((page.data ?? []) as ImportedRow[]));
-      }
+        .eq("course_offering_id", selectedOffering!.id)
+        .order("registration_no").order("session_date");
+      if (monthStart && monthEnd) query = query.gte("session_date", monthStart).lt("session_date", monthEnd);
+      return query.range(start, end);
     }
+    const firstPage = await historyQuery(0, 999);
+    historicalRows.push(...((firstPage.data ?? []) as ImportedRow[]));
+    const total = firstPage.count ?? 0;
+    const pages = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(total / 1000) - 1) }, (_, index) => {
+      const start = (index + 1) * 1000;
+      return historyQuery(start, Math.min(start + 999, total - 1));
+    }));
+    for (const page of pages) historicalRows.push(...((page.data ?? []) as ImportedRow[]));
   }
   const staffHistory = new Map<string, ImportedRow[]>();
   for (const row of historicalRows) {
@@ -339,6 +355,16 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
       {params.saved === "1" && <p className="notice success-notice" role="status">Attendance saved for this session.</p>}
       {params.pin_saved === "1" && <p className="notice success-notice" role="status">Attendance recorded from the live class code.</p>}
       {flash && <p className="notice error-notice" role="alert">{flash}</p>}
+      {allOfferings && allOfferings.length > 0 && <form className="attendance-filter-bar" method="get">
+        <label>Course section<select name="course" defaultValue={selectedOffering?.id}>
+          {allOfferings.map((item) => {
+            const course = one(item.course);
+            return <option key={item.id} value={item.id}>{course?.course_code} · {course?.title} · {item.section_name}</option>;
+          })}
+        </select></label>
+        {isClassRepresentative && <label>Register month<input type="month" name="month" defaultValue={historyMonth} /><small>Leave empty for the whole semester</small></label>}
+        <button className="button button-quiet" type="submit">Load section</button>
+      </form>}
       <AttendanceCourseGroups offerings={courseSections} />
       {isClassRepresentative && (
         <section className="live-session-area historical-class-register">
@@ -352,12 +378,21 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
               existing.push(row);
               students.set(row.registration_no, existing);
             }
+            const entries = Array.from(students.entries());
+            const pages = Math.max(1, Math.ceil(entries.length / 20));
+            const currentPage = Math.min(historyPage, pages);
+            const pageEntries = entries.slice((currentPage - 1) * 20, currentPage * 20);
+            const pageHref = (page: number) => {
+              const query = new URLSearchParams({ course: offering.id, history_page: String(page) });
+              if (historyMonth) query.set("month", historyMonth);
+              return `/dashboard/attendance?${query.toString()}`;
+            };
             return (
               <article className="course-panel historical-course-panel" key={`class-${offering.id}`}>
                 <div className="course-panel-head"><div><span className="eyebrow">{course?.course_code} · DS-26 (Fall)</span><h2>{course?.title}</h2></div><span>{students.size} students · {rows.length} marked records</span></div>
                 {students.size ? <div className="table-wrap"><table className="data-table">
                   <thead><tr><th>Registration</th><th>Present</th><th>Absent</th><th>Leave</th><th>Overall</th><th>Dates</th></tr></thead>
-                  <tbody>{Array.from(students.entries()).map(([registration, studentRows]) => {
+                  <tbody>{pageEntries.map(([registration, studentRows]) => {
                     const present = studentRows.filter((row) => row.status === "present").length;
                     const absent = studentRows.filter((row) => row.status === "absent").length;
                     const leave = studentRows.filter((row) => row.status === "excused").length;
@@ -371,7 +406,12 @@ export default async function AttendancePage({ searchParams }: PageProps<"/dashb
                       <td><details><summary>View dates</summary><ul className="attendance-date-list">{studentRows.map((row) => <li key={row.session_date}>{displayDate(row.session_date)} <span className={`attendance-status attendance-status-${row.status}`}>{row.status === "present" ? "Present" : row.status === "absent" ? "Absent" : "Leave"}</span></li>)}</ul></details></td>
                     </tr>;
                   })}</tbody>
-                </table></div> : <p className="empty-inline">No historical marks are recorded for this course.</p>}
+                </table></div> : <p className="empty-inline">No historical marks are recorded for this course and period.</p>}
+                {pages > 1 && <nav className="attendance-pagination" aria-label="Student register pages">
+                  {currentPage > 1 && <Link prefetch={false} href={pageHref(currentPage - 1)}>← Previous</Link>}
+                  <span>Page {currentPage} of {pages} · {entries.length} students</span>
+                  {currentPage < pages && <Link prefetch={false} href={pageHref(currentPage + 1)}>Next →</Link>}
+                </nav>}
               </article>
             );
           })}
