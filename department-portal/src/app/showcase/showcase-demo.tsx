@@ -29,16 +29,6 @@ const personalMarks = [
   { code: "MA-123", title: "Calculus I", month: "2026-09", present: 19, absent: 1, leave: 0 },
   { code: "MA-123", title: "Calculus I", month: "2026-10", present: 18, absent: 2, leave: 0 },
 ];
-const personalMarks = [
-  { code: "CSC-101", title: "Discrete Mathematics", month: "2026-09", present: 17, absent: 3, leave: 1 },
-  { code: "CSC-101", title: "Discrete Mathematics", month: "2026-10", present: 18, absent: 2, leave: 0 },
-  { code: "CSC-102", title: "Programming Fundamentals", month: "2026-09", present: 16, absent: 4, leave: 0 },
-  { code: "CSC-102", title: "Programming Fundamentals", month: "2026-10", present: 18, absent: 2, leave: 1 },
-  { code: "CSC-100", title: "Applications of ICT", month: "2026-09", present: 12, absent: 8, leave: 0 },
-  { code: "CSC-100", title: "Applications of ICT", month: "2026-10", present: 13, absent: 7, leave: 1 },
-  { code: "MA-123", title: "Calculus I", month: "2026-09", present: 19, absent: 1, leave: 0 },
-  { code: "MA-123", title: "Calculus I", month: "2026-10", present: 18, absent: 2, leave: 0 },
-];
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const schedule: Record<string, Array<[string, string, string, string]>> = {
   Monday: [["08:00–10:00","Discrete Mathematical Structures","CMPE-251","Dr. Rida Zaheer"],["11:00–12:00","Basic Mathematics","MA-011","Ms. Aqsa Qamar"],["13:00–14:00","Applications of ICT","CSC-100","Mr. Sheroz Ali"],["14:00–16:00","Calculus I","MA-123","Dr. Ilyas Ali"]],
@@ -75,7 +65,6 @@ export default function ShowcaseDemo() {
   const [sessionOpen, setSessionOpen] = useState(false);
   const [approved, setApproved] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
-  const [previewMessage, setPreviewMessage] = useState("");
   const [previewMessage, setPreviewMessage] = useState("");
   const [savedRoster, setSavedRoster] = useState(false);
   const [attendance, setAttendance] = useState<Record<string, Mark>>({
@@ -168,7 +157,6 @@ export default function ShowcaseDemo() {
             <button onClick={()=>setApproved(prev=>prev.includes(student.roll)?prev.filter(x=>x!==student.roll):[...prev,student.roll])}>{approved.includes(student.roll)?"Approved in demo ✓":"Approve sample"}</button></div>)}
         </section><div className="showcase-courses">{courses.slice(0,4).map(c=><article className="showcase-course" key={c[0]}><span>SECTION A</span><h2>{c[0]} · {c[1]}</h2><p>Sample faculty · {c[2]}</p><button onClick={()=>setPreviewMessage("Course settings are illustrated only and are not saved.")}>Demo course settings</button></article>)}</div>
       </section>}
-      {previewMessage && <p className="notice success-notice" role="status">{previewMessage}</p>}
       {previewMessage && <p className="notice success-notice" role="status">{previewMessage}</p>}
       <footer className="showcase-footer"><span>UET HUB · DS CLASS PILOT</span><span>All demo data is fictional. Controls are simulations and never update live records.</span></footer>
     </div>
